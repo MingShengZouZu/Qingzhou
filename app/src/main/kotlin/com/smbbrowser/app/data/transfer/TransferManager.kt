@@ -1,0 +1,660 @@
+package com.smbbrowser.app.data.transfer
+
+import android.content.ContentValues
+import android.content.Context
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.DocumentsContract
+import android.provider.MediaStore
+import android.provider.OpenableColumns
+import com.smbbrowser.app.data.model.SmbFileItem
+import com.smbbrowser.app.data.model.SmbServer
+import com.smbbrowser.app.data.model.TransferDirection
+import com.smbbrowser.app.data.model.TransferStatus
+import com.smbbrowser.app.data.model.TransferTask
+import com.smbbrowser.app.data.smb.SmbClientManager
+import com.smbbrowser.app.data.smb.SmbPathUtils
+import com.smbbrowser.app.data.storage.AppSettingsRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
+import java.io.FileOutputStream
+import java.io.OutputStream
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
+
+class TransferManager(
+    private val context: Context,
+    private val smbClient: SmbClientManager,
+    private val settingsRepository: AppSettingsRepository,
+) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val activeJobs = ConcurrentHashMap<String, Job>()
+    private val cancelCallbacks = ConcurrentHashMap<String, () -> Unit>()
+    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
+    private val _tasks = MutableStateFlow<List<TransferTask>>(loadHistory())
+    val tasks: StateFlow<List<TransferTask>> = _tasks.asStateFlow()
+
+    fun enqueueDownload(server: SmbServer, item: SmbFileItem): String {
+        val currentSettings = settingsRepository.settings.value
+        val task = TransferTask(
+            fileName = item.name,
+            direction = TransferDirection.DOWNLOAD,
+            serverName = server.name,
+            remotePath = item.path,
+            destinationLabel = currentSettings.effectiveDownloadLabel,
+            totalBytes = item.size,
+            status = TransferStatus.QUEUED,
+        )
+        addTask(task)
+        val job = scope.launch {
+            runDownload(task.id, server, item)
+        }
+        activeJobs[task.id] = job
+        return task.id
+    }
+
+    fun enqueueUpload(
+        server: SmbServer,
+        remoteDirPath: String,
+        localUri: Uri,
+        onCompleted: () -> Unit = {},
+    ): String {
+        val meta = queryUriMeta(localUri)
+        val targetPath = SmbPathUtils.join(remoteDirPath, meta.name)
+        val task = TransferTask(
+            fileName = meta.name,
+            direction = TransferDirection.UPLOAD,
+            serverName = server.name,
+            remotePath = targetPath,
+            destinationLabel = "${server.name}/${targetPath.replace('\\', '/')}",
+            totalBytes = meta.size,
+            status = TransferStatus.QUEUED,
+        )
+        addTask(task)
+        val job = scope.launch {
+            val ok = runUpload(task.id, server, remoteDirPath, meta.name, localUri)
+            if (ok) onCompleted()
+        }
+        activeJobs[task.id] = job
+        return task.id
+    }
+
+    suspend fun downloadToCacheForOpen(
+        server: SmbServer,
+        item: SmbFileItem,
+        onProgress: ((downloadedBytes: Long, totalBytes: Long, speedBytesPerSec: Long) -> Unit)? = null,
+    ): Result<File> = withContext(Dispatchers.IO) {
+        val previewDir = File(context.cacheDir, "preview").apply { mkdirs() }
+        val keyHash = "${server.id}|${server.shareName}|${item.path}".hashCode().toUInt().toString(16)
+        val safeName = "${keyHash}_${item.name.replace(Regex("[\\\\/:*?\"<>|]"), "_")}"
+        val outFile = File(previewDir, safeName)
+
+        // Reuse valid local cache immediately when size matches (avoids re-downloading)
+        if (outFile.isFile && item.size > 0L && outFile.length() == item.size) {
+            onProgress?.invoke(item.size, item.size, 0L)
+            return@withContext Result.success(outFile)
+        }
+
+        val task = TransferTask(
+            fileName = item.name,
+            direction = TransferDirection.DOWNLOAD,
+            serverName = server.name,
+            remotePath = item.path,
+            destinationLabel = "本地缓存预览",
+            totalBytes = item.size,
+            status = TransferStatus.RUNNING,
+            isTransientPreview = false,
+        )
+        addTask(task)
+        val startedAt = System.currentTimeMillis()
+        var lastBytes = 0L
+        var lastTs = startedAt
+        var smoothedSpeed = 0L
+
+        val result = runCatching {
+            val partFile = File(previewDir, "$safeName.part")
+            try {
+                FileOutputStream(partFile).use { fos ->
+                    smbClient.downloadToStream(server, item.path, fos) { transferred ->
+                        val now = System.currentTimeMillis()
+                        val dt = (now - lastTs).coerceAtLeast(1L)
+                        if (dt >= SPEED_SAMPLE_MS || smoothedSpeed == 0L) {
+                            val instant = ((transferred - lastBytes) * 1000L) / dt
+                            smoothedSpeed = if (smoothedSpeed == 0L) {
+                                instant.coerceAtLeast(0L)
+                            } else {
+                                ((smoothedSpeed * 65L + instant.coerceAtLeast(0L) * 35L) / 100L)
+                            }
+                            lastBytes = transferred
+                            lastTs = now
+                        }
+                        onProgress?.invoke(transferred, item.size, smoothedSpeed)
+                        updateTask(task.id) {
+                            it.copy(
+                                bytesTransferred = transferred,
+                                speedBytesPerSec = smoothedSpeed,
+                                status = TransferStatus.RUNNING,
+                            )
+                        }
+                    }.getOrThrow()
+                }
+                if (outFile.exists()) outFile.delete()
+                if (!partFile.renameTo(outFile)) {
+                    partFile.copyTo(outFile, overwrite = true)
+                    partFile.delete()
+                }
+                outFile
+            } catch (t: Throwable) {
+                partFile.delete()
+                throw t
+            }
+        }
+
+        val completedAt = System.currentTimeMillis()
+        val elapsedMs = (completedAt - startedAt).coerceAtLeast(1L)
+        result.onSuccess {
+            updateTask(task.id) {
+                val finalBytes = if (it.totalBytes > 0) it.totalBytes else it.bytesTransferred
+                it.copy(
+                    bytesTransferred = finalBytes,
+                    speedBytesPerSec = 0L,
+                    averageSpeedBytesPerSec = (finalBytes * 1000L) / elapsedMs,
+                    completedAt = completedAt,
+                    status = TransferStatus.COMPLETED,
+                )
+            }
+        }.onFailure { err ->
+            outFile.delete()
+            updateTask(task.id) {
+                it.copy(
+                    speedBytesPerSec = 0L,
+                    completedAt = completedAt,
+                    status = if (err is CancellationException) TransferStatus.CANCELLED else TransferStatus.FAILED,
+                    errorMessage = err.localizedMessage ?: "缓存下载失败",
+                )
+            }
+        }
+        persistHistoryAsync()
+        result
+    }
+
+    inner class ExternalTransferTracker internal constructor(
+        val taskId: String,
+    ) {
+        private val startedAt = System.currentTimeMillis()
+        private var lastBytes = 0L
+        private var lastTs = startedAt
+        private var smoothedSpeed = 0L
+        private val cancelledFlag = AtomicBoolean(false)
+
+        val isCancelled: Boolean get() = cancelledFlag.get()
+
+        internal fun markCancelled() {
+            cancelledFlag.set(true)
+        }
+
+        fun reportProgress(bytesTransferred: Long) {
+            if (cancelledFlag.get()) return
+            val now = System.currentTimeMillis()
+            val dt = (now - lastTs).coerceAtLeast(1L)
+            if (dt >= SPEED_SAMPLE_MS || smoothedSpeed == 0L) {
+                val instant = ((bytesTransferred - lastBytes) * 1000L) / dt
+                smoothedSpeed = if (smoothedSpeed == 0L) {
+                    instant.coerceAtLeast(0L)
+                } else {
+                    ((smoothedSpeed * 65L + instant.coerceAtLeast(0L) * 35L) / 100L)
+                }
+                lastBytes = bytesTransferred
+                lastTs = now
+            }
+            updateTask(taskId) {
+                if (!it.isActive) {
+                    it
+                } else {
+                    it.copy(
+                        bytesTransferred = bytesTransferred,
+                        speedBytesPerSec = smoothedSpeed,
+                        status = TransferStatus.RUNNING,
+                    )
+                }
+            }
+        }
+
+        fun complete(finalBytes: Long) {
+            cancelCallbacks.remove(taskId)
+            if (cancelledFlag.get()) return
+            val completedAt = System.currentTimeMillis()
+            val elapsedMs = (completedAt - startedAt).coerceAtLeast(1L)
+            updateTask(taskId) {
+                val bytes = when {
+                    finalBytes > 0L -> finalBytes
+                    it.totalBytes > 0L -> it.totalBytes
+                    else -> it.bytesTransferred
+                }
+                it.copy(
+                    bytesTransferred = bytes,
+                    totalBytes = if (it.totalBytes > 0L) it.totalBytes else bytes,
+                    speedBytesPerSec = 0L,
+                    averageSpeedBytesPerSec = (bytes * 1000L) / elapsedMs,
+                    completedAt = completedAt,
+                    status = TransferStatus.COMPLETED,
+                )
+            }
+            persistHistoryAsync()
+        }
+
+        fun fail(errorMessage: String?, cancelled: Boolean = false) {
+            cancelCallbacks.remove(taskId)
+            val isCancel = cancelled || cancelledFlag.get()
+            updateTask(taskId) {
+                it.copy(
+                    speedBytesPerSec = 0L,
+                    completedAt = System.currentTimeMillis(),
+                    status = if (isCancel) TransferStatus.CANCELLED else TransferStatus.FAILED,
+                    errorMessage = if (isCancel) null else (errorMessage ?: "传输失败"),
+                )
+            }
+            persistHistoryAsync()
+        }
+    }
+
+    fun startTrackedDownload(
+        fileName: String,
+        serverName: String,
+        remotePath: String,
+        destinationLabel: String,
+        totalBytes: Long,
+        onCancel: () -> Unit = {},
+    ): ExternalTransferTracker {
+        val task = TransferTask(
+            fileName = fileName,
+            direction = TransferDirection.DOWNLOAD,
+            serverName = serverName,
+            remotePath = remotePath,
+            destinationLabel = destinationLabel,
+            totalBytes = totalBytes,
+            status = TransferStatus.RUNNING,
+            isTransientPreview = false,
+        )
+        addTask(task)
+        val tracker = ExternalTransferTracker(task.id)
+        cancelCallbacks[task.id] = {
+            tracker.markCancelled()
+            onCancel()
+        }
+        return tracker
+    }
+
+    fun cancel(taskId: String) {
+        activeJobs.remove(taskId)?.cancel()
+        cancelCallbacks.remove(taskId)?.invoke()
+        updateTask(taskId) {
+            if (it.isActive) {
+                it.copy(
+                    status = TransferStatus.CANCELLED,
+                    speedBytesPerSec = 0L,
+                    completedAt = System.currentTimeMillis(),
+                )
+            } else {
+                it
+            }
+        }
+        persistHistoryAsync()
+    }
+
+    fun removeTask(taskId: String) {
+        activeJobs.remove(taskId)?.cancel()
+        cancelCallbacks.remove(taskId)?.invoke()
+        _tasks.update { list -> list.filterNot { it.id == taskId } }
+        persistHistoryAsync()
+    }
+
+    fun clearFinished() {
+        _tasks.update { list -> list.filter { it.isActive } }
+        persistHistoryAsync()
+    }
+
+    private fun resumePartFile(server: SmbServer, item: SmbFileItem): File {
+        val dir = File(context.cacheDir, "resume_parts").apply { mkdirs() }
+        // Evict stale partial files older than 7 days
+        val expireCutoff = System.currentTimeMillis() - 7L * 24L * 3600L * 1000L
+        dir.listFiles()?.forEach { f ->
+            if (f.isFile && f.lastModified() < expireCutoff) {
+                runCatching { f.delete() }
+            }
+        }
+        val rawKey = "${server.id}|${server.shareName}|${item.path}|${item.size}|${item.lastModifiedMillis}"
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(rawKey.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+            .take(24)
+        return File(dir, "$digest.part")
+    }
+
+    private suspend fun runDownload(taskId: String, server: SmbServer, item: SmbFileItem) {
+        val startedAt = System.currentTimeMillis()
+        val partFile = resumePartFile(server, item)
+        val resumeOffset = if (partFile.isFile && item.size > 0L && partFile.length() in 1L until item.size) {
+            partFile.length()
+        } else {
+            if (partFile.exists()) partFile.delete()
+            0L
+        }
+
+        updateTask(taskId) {
+            it.copy(
+                status = TransferStatus.RUNNING,
+                bytesTransferred = resumeOffset,
+            )
+        }
+        var lastBytes = resumeOffset
+        var lastTs = startedAt
+        var smoothedSpeed = 0L
+        var createdMediaUri: Uri? = null
+
+        try {
+            val downloadedBytes = FileOutputStream(partFile, resumeOffset > 0L).use { partOut ->
+                smbClient.downloadToStream(
+                    server = server,
+                    remotePath = item.path,
+                    outputStream = partOut,
+                    startOffset = resumeOffset,
+                ) { transferred ->
+                    val now = System.currentTimeMillis()
+                    val dt = (now - lastTs).coerceAtLeast(1L)
+                    if (dt >= SPEED_SAMPLE_MS || smoothedSpeed == 0L) {
+                        val instant = ((transferred - lastBytes) * 1000L) / dt
+                        smoothedSpeed = if (smoothedSpeed == 0L) {
+                            instant.coerceAtLeast(0L)
+                        } else {
+                            ((smoothedSpeed * 65L + instant.coerceAtLeast(0L) * 35L) / 100L)
+                        }
+                        lastBytes = transferred
+                        lastTs = now
+                    }
+                    updateTask(taskId) {
+                        it.copy(
+                            bytesTransferred = transferred,
+                            speedBytesPerSec = smoothedSpeed,
+                            status = TransferStatus.RUNNING,
+                        )
+                    }
+                }.getOrThrow()
+            }
+
+            // Finalize completed .part into MediaStore / SAF destination atomically
+            val (outStream, mediaUri) = openDownloadOutputStream(item.name)
+            createdMediaUri = mediaUri
+            outStream.use { dest ->
+                partFile.inputStream().use { src ->
+                    src.copyTo(dest, bufferSize = 256 * 1024)
+                }
+                dest.flush()
+            }
+            partFile.delete()
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && createdMediaUri != null) {
+                val doneValues = ContentValues().apply {
+                    put(MediaStore.Downloads.IS_PENDING, 0)
+                }
+                context.contentResolver.update(createdMediaUri, doneValues, null, null)
+            }
+
+            val completedAt = System.currentTimeMillis()
+            val elapsedMs = (completedAt - startedAt).coerceAtLeast(1L)
+            val sessionBytes = (downloadedBytes - resumeOffset).coerceAtLeast(0L)
+            updateTask(taskId) {
+                val finalBytes = when {
+                    downloadedBytes > 0L -> downloadedBytes
+                    it.totalBytes > 0L -> it.totalBytes
+                    else -> it.bytesTransferred
+                }
+                it.copy(
+                    bytesTransferred = finalBytes,
+                    totalBytes = if (it.totalBytes > 0L) it.totalBytes else finalBytes,
+                    speedBytesPerSec = 0L,
+                    averageSpeedBytesPerSec = (sessionBytes * 1000L) / elapsedMs,
+                    completedAt = completedAt,
+                    status = TransferStatus.COMPLETED,
+                )
+            }
+        } catch (e: CancellationException) {
+            // Keep .part file on disk so next download of the same file resumes cleanly!
+            if (createdMediaUri != null) {
+                runCatching { context.contentResolver.delete(createdMediaUri, null, null) }
+            }
+            updateTask(taskId) {
+                it.copy(
+                    status = TransferStatus.CANCELLED,
+                    speedBytesPerSec = 0L,
+                    completedAt = System.currentTimeMillis(),
+                )
+            }
+        } catch (e: Throwable) {
+            if (createdMediaUri != null) {
+                runCatching { context.contentResolver.delete(createdMediaUri, null, null) }
+            }
+            updateTask(taskId) {
+                it.copy(
+                    status = TransferStatus.FAILED,
+                    speedBytesPerSec = 0L,
+                    completedAt = System.currentTimeMillis(),
+                    errorMessage = e.localizedMessage ?: "下载失败",
+                )
+            }
+        } finally {
+            activeJobs.remove(taskId)
+            persistHistoryAsync()
+        }
+    }
+
+    private suspend fun runUpload(
+        taskId: String,
+        server: SmbServer,
+        remoteDirPath: String,
+        fileName: String,
+        localUri: Uri,
+    ): Boolean {
+        val startedAt = System.currentTimeMillis()
+        updateTask(taskId) { it.copy(status = TransferStatus.RUNNING) }
+        var lastBytes = 0L
+        var lastTs = startedAt
+        var smoothedSpeed = 0L
+
+        return try {
+            val inputStream = context.contentResolver.openInputStream(localUri)
+                ?: throw IllegalStateException("无法读取所选本地文件")
+            val uploadedBytes = inputStream.use { input ->
+                smbClient.uploadFromStream(server, remoteDirPath, fileName, input) { transferred ->
+                    val now = System.currentTimeMillis()
+                    val dt = (now - lastTs).coerceAtLeast(1L)
+                    if (dt >= SPEED_SAMPLE_MS || smoothedSpeed == 0L) {
+                        val instant = ((transferred - lastBytes) * 1000L) / dt
+                        smoothedSpeed = if (smoothedSpeed == 0L) {
+                            instant.coerceAtLeast(0L)
+                        } else {
+                            ((smoothedSpeed * 65L + instant.coerceAtLeast(0L) * 35L) / 100L)
+                        }
+                        lastBytes = transferred
+                        lastTs = now
+                    }
+                    updateTask(taskId) {
+                        it.copy(
+                            bytesTransferred = transferred,
+                            speedBytesPerSec = smoothedSpeed,
+                            status = TransferStatus.RUNNING,
+                        )
+                    }
+                }.getOrThrow()
+            }
+            val completedAt = System.currentTimeMillis()
+            val elapsedMs = (completedAt - startedAt).coerceAtLeast(1L)
+            updateTask(taskId) {
+                val finalBytes = when {
+                    uploadedBytes > 0L -> uploadedBytes
+                    it.totalBytes > 0L -> it.totalBytes
+                    else -> it.bytesTransferred
+                }
+                it.copy(
+                    bytesTransferred = finalBytes,
+                    totalBytes = if (it.totalBytes > 0L) it.totalBytes else finalBytes,
+                    speedBytesPerSec = 0L,
+                    averageSpeedBytesPerSec = (finalBytes * 1000L) / elapsedMs,
+                    completedAt = completedAt,
+                    status = TransferStatus.COMPLETED,
+                )
+            }
+            true
+        } catch (e: CancellationException) {
+            updateTask(taskId) {
+                it.copy(
+                    status = TransferStatus.CANCELLED,
+                    speedBytesPerSec = 0L,
+                    completedAt = System.currentTimeMillis(),
+                )
+            }
+            false
+        } catch (e: Throwable) {
+            updateTask(taskId) {
+                it.copy(
+                    status = TransferStatus.FAILED,
+                    speedBytesPerSec = 0L,
+                    completedAt = System.currentTimeMillis(),
+                    errorMessage = e.localizedMessage ?: "上传失败",
+                )
+            }
+            false
+        } finally {
+            activeJobs.remove(taskId)
+            persistHistoryAsync()
+        }
+    }
+
+    private fun openDownloadOutputStream(fileName: String): Pair<OutputStream, Uri?> {
+        val customTreeStr = settingsRepository.settings.value.customDownloadTreeUri
+        if (!customTreeStr.isNullOrBlank()) {
+            val treeUri = Uri.parse(customTreeStr)
+            val parentDocId = DocumentsContract.getTreeDocumentId(treeUri)
+            val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocId)
+            val createdUri = DocumentsContract.createDocument(
+                context.contentResolver,
+                parentDocUri,
+                SmbPathUtils.guessMimeType(fileName),
+                fileName,
+            ) ?: throw IllegalStateException("无法在自定义下载目录创建文件，请重新授权下载目录")
+            val os = context.contentResolver.openOutputStream(createdUri)
+                ?: throw IllegalStateException("无法打开自定义目录输出流")
+            return os to null
+        }
+
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                put(MediaStore.Downloads.MIME_TYPE, SmbPathUtils.guessMimeType(fileName))
+                put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/Qingzhou")
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: throw IllegalStateException("无法在系统下载目录创建文件")
+            val os = context.contentResolver.openOutputStream(uri)
+                ?: throw IllegalStateException("无法打开下载输出流")
+            os to uri
+        } else {
+            val dir = File(
+                context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir,
+                "Qingzhou",
+            ).apply { mkdirs() }
+            val outFile = uniqueFile(dir, fileName)
+            FileOutputStream(outFile) to null
+        }
+    }
+
+    private fun uniqueFile(dir: File, fileName: String): File {
+        var candidate = File(dir, fileName)
+        if (!candidate.exists()) return candidate
+        val base = fileName.substringBeforeLast('.', fileName)
+        val ext = fileName.substringAfterLast('.', "")
+        var idx = 1
+        while (candidate.exists()) {
+            val name = if (ext.isNotEmpty() && base != fileName) "$base ($idx).$ext" else "$fileName ($idx)"
+            candidate = File(dir, name)
+            idx++
+        }
+        return candidate
+    }
+
+    private data class LocalFileMeta(val name: String, val size: Long)
+
+    private fun queryUriMeta(uri: Uri): LocalFileMeta {
+        var name = "upload_${System.currentTimeMillis()}"
+        var size = -1L
+        context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                val sizeIdx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                if (nameIdx >= 0) {
+                    cursor.getString(nameIdx)?.takeIf { it.isNotBlank() }?.let { name = it }
+                }
+                if (sizeIdx >= 0 && !cursor.isNull(sizeIdx)) {
+                    size = cursor.getLong(sizeIdx)
+                }
+            }
+        }
+        return LocalFileMeta(name, size)
+    }
+
+    private fun addTask(task: TransferTask) {
+        _tasks.update { current -> (listOf(task) + current).take(MAX_HISTORY_ITEMS + 20) }
+    }
+
+    private fun updateTask(taskId: String, transform: (TransferTask) -> TransferTask) {
+        _tasks.update { list ->
+            list.map { if (it.id == taskId) transform(it) else it }
+        }
+    }
+
+    private fun loadHistory(): List<TransferTask> {
+        val raw = prefs.getString(KEY_HISTORY, null) ?: return emptyList()
+        return runCatching {
+            json.decodeFromString<List<TransferTask>>(raw)
+                .filter { !it.isActive && !it.isTransientPreview }
+                .take(MAX_HISTORY_ITEMS)
+        }.getOrDefault(emptyList())
+    }
+
+    private fun persistHistoryAsync() {
+        val snapshot = _tasks.value
+            .filter { !it.isActive && !it.isTransientPreview }
+            .take(MAX_HISTORY_ITEMS)
+        scope.launch {
+            runCatching {
+                prefs.edit().putString(KEY_HISTORY, json.encodeToString(snapshot)).apply()
+            }
+        }
+    }
+
+    companion object {
+        private const val PREFS_NAME = "qingzhou_transfer_history"
+        private const val KEY_HISTORY = "history_v1"
+        private const val MAX_HISTORY_ITEMS = 50
+        private const val SPEED_SAMPLE_MS = 320L
+    }
+}

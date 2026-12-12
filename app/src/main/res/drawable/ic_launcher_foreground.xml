@@ -1,0 +1,26 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Option 2: Qingzhou Boat x Folder Fusion (centered inside 66dp adaptive safe zone) -->
+    <!-- Back folder tab -->
+    <path
+        android:fillColor="#8CFFFFFF"
+        android:pathData="M29,34C29,30.7 31.7,28 35,28H48C51.3,28 54,30.7 54,34V44H29V34Z" />
+    <!-- Front folder body curving smoothly like a floating boat hull -->
+    <path
+        android:fillColor="#F5FFFFFF"
+        android:pathData="M26,42C26,38.2 29.2,35.5 33,35.5H75C78.8,35.5 82,38.2 82,42L78.5,63.5C64,74.5 44,74.5 29.5,63.5L26,42Z" />
+    <!-- Minimalist boat sail emblem inside folder -->
+    <path
+        android:fillColor="#D92F69E8"
+        android:pathData="M54,42.5L43.5,58.5H64.5L54,42.5Z" />
+    <!-- Soft water ripple arc underneath -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M34,77.5Q54,83.5 74,77.5"
+        android:strokeWidth="3.6"
+        android:strokeColor="#A8FFFFFF"
+        android:strokeLineCap="round" />
+</vector>

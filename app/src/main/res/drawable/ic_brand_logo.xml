@@ -1,0 +1,40 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Rounded square gradient backdrop matching launcher icon -->
+    <path android:pathData="M24,4H84A20,20 0 0 1 104,24V84A20,20 0 0 1 84,104H24A20,20 0 0 1 4,84V24A20,20 0 0 1 24,4Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="12"
+                android:startY="12"
+                android:endX="96"
+                android:endY="96"
+                android:type="linear">
+                <item android:color="#FF47B2FF" android:offset="0.0" />
+                <item android:color="#FF2B63E6" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Back folder tab -->
+    <path
+        android:fillColor="#8CFFFFFF"
+        android:pathData="M25,31C25,27.2 28.2,24 32,24H48C51.8,24 55,27.2 55,31V42H25V31Z" />
+    <!-- Front curved boat-folder body -->
+    <path
+        android:fillColor="#F7FFFFFF"
+        android:pathData="M21,40C21,35.6 24.6,32.5 29,32.5H79C83.4,32.5 87,35.6 87,40L83,65.5C66,78.5 42,78.5 25,65.5L21,40Z" />
+    <!-- Boat sail emblem -->
+    <path
+        android:fillColor="#DE2F69E8"
+        android:pathData="M54,41L41.5,59.5H66.5L54,41Z" />
+    <!-- Water ripple -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M31,82.5Q54,89.5 77,82.5"
+        android:strokeWidth="4.2"
+        android:strokeColor="#B3FFFFFF"
+        android:strokeLineCap="round" />
+</vector>

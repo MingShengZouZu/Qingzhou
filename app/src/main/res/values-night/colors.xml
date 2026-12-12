@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="notif_title">#F0F3FA</color>
+    <color name="notif_subtitle">#A3ACB9</color>
+    <color name="notif_icon">#DCE2F0</color>
+    <color name="notif_primary">#8AB0FF</color>
+    <color name="notif_on_primary">#10234E</color>
+    <color name="notif_badge_bg">#253252</color>
+    <color name="notif_progress_bg">#32394A</color>
+</resources>
