@@ -332,7 +332,7 @@ class TransferManager(
         persistHistoryAsync()
     }
 
-    private fun resumePartFile(server: SmbServer, item: SmbFileItem): File {
+    private fun resumePartFile(server: SmbServer, item: SmbFileItem, identity: RemoteFileIdentity): File {
         val dir = File(context.cacheDir, "resume_parts").apply { mkdirs() }
         // Evict stale partial files older than 7 days
         val expireCutoff = System.currentTimeMillis() - 7L * 24L * 3600L * 1000L
@@ -341,7 +341,7 @@ class TransferManager(
                 runCatching { f.delete() }
             }
         }
-        val rawKey = "${server.id}|${server.shareName}|${item.path}|${item.size}|${item.lastModifiedMillis}"
+        val rawKey = "${server.id}|${server.shareName}|${item.path}|${identity.size}|${identity.lastModifiedMillis}"
         val digest = java.security.MessageDigest.getInstance("SHA-256")
             .digest(rawKey.toByteArray())
             .joinToString("") { "%02x".format(it) }
@@ -349,19 +349,49 @@ class TransferManager(
         return File(dir, "$digest.part")
     }
 
+    private data class PreparedDownload(
+        val partFile: File,
+        val resumeOffset: Long,
+        val liveIdentity: RemoteFileIdentity?,
+        val activeIdentity: RemoteFileIdentity,
+    )
+
+    private suspend fun prepareResumeDownload(server: SmbServer, item: SmbFileItem): PreparedDownload {
+        val cachedIdentity = RemoteFileIdentity(size = item.size, lastModifiedMillis = item.lastModifiedMillis)
+        val liveIdentity = smbClient.statRemoteFile(server, item.path).getOrNull()
+        val activeIdentity = liveIdentity ?: cachedIdentity
+        val partFile = resumePartFile(server, item, activeIdentity)
+        val decision = ResumeIntegrityValidator.decideResumeOffset(
+            cachedIdentity = cachedIdentity,
+            liveIdentity = liveIdentity,
+            partLength = if (partFile.isFile) partFile.length() else 0L,
+        )
+        val resumeOffset = when (decision) {
+            is ResumeDecision.ResumeFrom -> decision.offset
+            is ResumeDecision.RestartFromZero -> {
+                if (partFile.exists()) partFile.delete()
+                0L
+            }
+        }
+        return PreparedDownload(
+            partFile = partFile,
+            resumeOffset = resumeOffset,
+            liveIdentity = liveIdentity,
+            activeIdentity = activeIdentity,
+        )
+    }
+
     private suspend fun runDownload(taskId: String, server: SmbServer, item: SmbFileItem) {
         val startedAt = System.currentTimeMillis()
-        val partFile = resumePartFile(server, item)
-        val resumeOffset = if (partFile.isFile && item.size > 0L && partFile.length() in 1L until item.size) {
-            partFile.length()
-        } else {
-            if (partFile.exists()) partFile.delete()
-            0L
-        }
+        val prepared = prepareResumeDownload(server, item)
+        val partFile = prepared.partFile
+        val resumeOffset = prepared.resumeOffset
+        val cachedIdentity = RemoteFileIdentity(size = item.size, lastModifiedMillis = item.lastModifiedMillis)
 
         updateTask(taskId) {
             it.copy(
                 status = TransferStatus.RUNNING,
+                totalBytes = prepared.activeIdentity.size.takeIf { s -> s > 0L } ?: it.totalBytes,
                 bytesTransferred = resumeOffset,
             )
         }
@@ -398,6 +428,18 @@ class TransferManager(
                         )
                     }
                 }.getOrThrow()
+            }
+
+            // Re-verify final part size & remote file identity before committing to user storage
+            val postIdentity = smbClient.statRemoteFile(server, item.path).getOrNull()
+            val check = ResumeIntegrityValidator.verifyCompletedPart(
+                actualPartLength = partFile.length(),
+                initialIdentity = prepared.liveIdentity ?: cachedIdentity.takeIf { it.size > 0L },
+                postDownloadIdentity = postIdentity,
+            )
+            if (check is CompletionCheckResult.Corrupted) {
+                partFile.delete()
+                throw IllegalStateException(check.reason)
             }
 
             // Finalize completed .part into MediaStore / SAF destination atomically

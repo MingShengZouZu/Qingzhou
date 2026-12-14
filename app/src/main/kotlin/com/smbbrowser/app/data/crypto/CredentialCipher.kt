@@ -9,6 +9,9 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
+class CredentialEncryptionException(message: String, cause: Throwable? = null) :
+    IllegalStateException(message, cause)
+
 object CredentialCipher {
     private const val ANDROID_KEYSTORE = "AndroidKeyStore"
     private const val KEY_ALIAS = "smb_browser_cred_aes_key"
@@ -34,19 +37,35 @@ object CredentialCipher {
         return keyGenerator.generateKey()
     }
 
+    /**
+     * Fail-closed credential encryption: never falls back to persisting plaintext
+     * when Android Keystore is unavailable or throws an error.
+     */
     fun encrypt(plainText: String): String {
         if (plainText.isEmpty()) return ""
-        return runCatching {
+        return encryptWith(plainText) { rawBytes ->
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
             val iv = cipher.iv
-            val encrypted = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
+            val encrypted = cipher.doFinal(rawBytes)
             val combined = ByteArray(1 + iv.size + encrypted.size)
             combined[0] = iv.size.toByte()
             System.arraycopy(iv, 0, combined, 1, iv.size)
             System.arraycopy(encrypted, 0, combined, 1 + iv.size, encrypted.size)
             PREFIX + Base64.encodeToString(combined, Base64.NO_WRAP)
-        }.getOrDefault(plainText)
+        }
+    }
+
+    internal fun encryptWith(plainText: String, engine: (ByteArray) -> String): String {
+        if (plainText.isEmpty()) return ""
+        val encoded = runCatching { engine(plainText.toByteArray(Charsets.UTF_8)) }.getOrElse { cause ->
+            throw (cause as? CredentialEncryptionException)
+                ?: CredentialEncryptionException("凭据加密失败，已拒绝明文落盘", cause)
+        }
+        if (!encoded.startsWith(PREFIX) || encoded.length <= PREFIX.length) {
+            throw CredentialEncryptionException("凭据加密输出格式异常，已拒绝明文落盘")
+        }
+        return encoded
     }
 
     fun decrypt(stored: String): String {

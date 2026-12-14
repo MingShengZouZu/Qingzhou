@@ -18,6 +18,7 @@ import com.rapid7.client.dcerpc.mssrvs.ServerService
 import com.rapid7.client.dcerpc.transport.SMBTransportFactories
 import com.smbbrowser.app.data.model.SmbFileItem
 import com.smbbrowser.app.data.model.SmbServer
+import com.smbbrowser.app.data.transfer.RemoteFileIdentity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -671,6 +672,30 @@ class SmbClientManager {
                     share.rmdir(item.path, true)
                 } else {
                     share.rm(item.path)
+                }
+            }
+        }
+    }
+
+    suspend fun statRemoteFile(
+        server: SmbServer,
+        remotePath: String,
+    ): Result<RemoteFileIdentity> = withContext(Dispatchers.IO) {
+        runCatching {
+            withDiskShare(server) { share ->
+                share.openFile(
+                    SmbPathUtils.normalize(remotePath),
+                    EnumSet.of(AccessMask.FILE_READ_ATTRIBUTES),
+                    null,
+                    SMB2ShareAccess.ALL,
+                    SMB2CreateDisposition.FILE_OPEN,
+                    null,
+                ).use { remoteFile ->
+                    val info = remoteFile.fileInformation
+                    RemoteFileIdentity(
+                        size = info.standardInformation.endOfFile,
+                        lastModifiedMillis = info.basicInformation.lastWriteTime.toEpochMillis(),
+                    )
                 }
             }
         }
