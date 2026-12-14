@@ -293,12 +293,14 @@ class BrowserController(
                 val res = if (isMove && sameShare) {
                     smbClient.moveItem(server, item, targetDir)
                 } else {
-                    val copyRes = smbClient.copyItem(sourceServer, item, server, targetDir)
-                    if (copyRes.isSuccess && isMove) {
-                        smbClient.delete(sourceServer, item)
-                    } else {
-                        copyRes
-                    }
+                    // N01 fix: cross-share move deletes only individually verified source files & empty dirs
+                    smbClient.copyItem(
+                        sourceServer = sourceServer,
+                        item = item,
+                        targetServer = server,
+                        targetDirPath = targetDir,
+                        deleteVerifiedSource = isMove,
+                    )
                 }
                 res.onSuccess { successCount++ }
                     .onFailure { lastError = it.localizedMessage }

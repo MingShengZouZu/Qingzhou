@@ -522,10 +522,17 @@ class TransferManager(
         var smoothedSpeed = 0L
 
         return try {
+            val expectedSize = _tasks.value.firstOrNull { it.id == taskId }?.totalBytes ?: -1L
             val inputStream = context.contentResolver.openInputStream(localUri)
                 ?: throw IllegalStateException("无法读取所选本地文件")
             val uploadedBytes = inputStream.use { input ->
-                smbClient.uploadFromStream(server, remoteDirPath, fileName, input) { transferred ->
+                smbClient.uploadFromStream(
+                    server = server,
+                    remoteDirPath = remoteDirPath,
+                    fileName = fileName,
+                    inputStream = input,
+                    expectedSizeBytes = expectedSize,
+                ) { transferred ->
                     val now = System.currentTimeMillis()
                     val dt = (now - lastTs).coerceAtLeast(1L)
                     if (dt >= SPEED_SAMPLE_MS || smoothedSpeed == 0L) {
@@ -550,16 +557,11 @@ class TransferManager(
             val completedAt = System.currentTimeMillis()
             val elapsedMs = (completedAt - startedAt).coerceAtLeast(1L)
             updateTask(taskId) {
-                val finalBytes = when {
-                    uploadedBytes > 0L -> uploadedBytes
-                    it.totalBytes > 0L -> it.totalBytes
-                    else -> it.bytesTransferred
-                }
                 it.copy(
-                    bytesTransferred = finalBytes,
-                    totalBytes = if (it.totalBytes > 0L) it.totalBytes else finalBytes,
+                    bytesTransferred = uploadedBytes,
+                    totalBytes = if (it.totalBytes >= 0L) it.totalBytes else uploadedBytes,
                     speedBytesPerSec = 0L,
-                    averageSpeedBytesPerSec = (finalBytes * 1000L) / elapsedMs,
+                    averageSpeedBytesPerSec = (uploadedBytes * 1000L) / elapsedMs,
                     completedAt = completedAt,
                     status = TransferStatus.COMPLETED,
                 )

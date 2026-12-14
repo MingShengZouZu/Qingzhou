@@ -64,6 +64,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.smbbrowser.app.data.media.TextDocumentCodec
 import com.smbbrowser.app.data.model.FileCategory
 import com.smbbrowser.app.data.model.SmbFileItem
 import com.smbbrowser.app.data.model.SmbServer
@@ -100,6 +101,7 @@ fun TextViewerScreen(
     var originalContent by remember { mutableStateOf<String?>(null) }
     var editedContent by remember { mutableStateOf("") }
     var detectedCharset by remember { mutableStateOf<Charset>(StandardCharsets.UTF_8) }
+    var detectedBom by remember { mutableStateOf(ByteArray(0)) }
     var isEditing by remember { mutableStateOf(false) }
     var isSaving by remember { mutableStateOf(false) }
     var showDiscardDialog by remember { mutableStateOf(false) }
@@ -128,10 +130,11 @@ fun TextViewerScreen(
         errorMessage = null
         val res = smbClient.readFileBytes(server, item.path, maxBytes = MAX_TEXT_PREVIEW_BYTES)
         res.onSuccess { bytes ->
-            val (decoded, charset) = decodeTextSmart(bytes)
-            detectedCharset = charset
-            originalContent = decoded
-            editedContent = decoded
+            val decoded = TextDocumentCodec.decode(bytes)
+            detectedCharset = decoded.charset
+            detectedBom = decoded.bomBytes
+            originalContent = decoded.text
+            editedContent = decoded.text
             isLoading = false
         }.onFailure { err ->
             errorMessage = err.localizedMessage ?: "读取文本失败"
@@ -143,18 +146,24 @@ fun TextViewerScreen(
         if (!isSaving && originalContent != null) {
             scope.launch {
                 isSaving = true
+                // N04 fix: freeze text, charset & BOM snapshot before async upload
+                val snapshotText = editedContent
+                val snapshotCharset = detectedCharset
+                val snapshotBom = detectedBom
                 val parentDir = SmbPathUtils.parentOf(item.path)
-                val payload = editedContent.toByteArray(detectedCharset)
+                val payload = TextDocumentCodec.encode(snapshotText, snapshotCharset, snapshotBom)
                 val result = smbClient.uploadFromStream(
                     server = server,
                     remoteDirPath = parentDir,
                     fileName = item.name,
                     inputStream = ByteArrayInputStream(payload),
+                    expectedSizeBytes = payload.size.toLong(),
                     onProgress = {},
                 )
                 isSaving = false
                 result.onSuccess {
-                    originalContent = editedContent
+                    // Confirm ONLY the uploaded snapshot; concurrent edits during save remain unsaved
+                    originalContent = snapshotText
                     onSavedToRemote()
                     snackbarHostState.showSnackbar(
                         message = "已保存到服务器",
@@ -446,26 +455,4 @@ fun TextViewerScreen(
             )
         }
     }
-}
-
-private fun decodeTextSmart(bytes: ByteArray): Pair<String, Charset> {
-    if (bytes.size >= 2) {
-        val b0 = bytes[0].toInt() and 0xFF
-        val b1 = bytes[1].toInt() and 0xFF
-        if (b0 == 0xFF && b1 == 0xFE) {
-            return String(bytes, 2, bytes.size - 2, StandardCharsets.UTF_16LE) to StandardCharsets.UTF_16LE
-        }
-        if (b0 == 0xFE && b1 == 0xFF) {
-            return String(bytes, 2, bytes.size - 2, StandardCharsets.UTF_16BE) to StandardCharsets.UTF_16BE
-        }
-    }
-    if (bytes.size >= 3) {
-        val b0 = bytes[0].toInt() and 0xFF
-        val b1 = bytes[1].toInt() and 0xFF
-        val b2 = bytes[2].toInt() and 0xFF
-        if (b0 == 0xEF && b1 == 0xBB && b2 == 0xBF) {
-            return String(bytes, 3, bytes.size - 3, StandardCharsets.UTF_8) to StandardCharsets.UTF_8
-        }
-    }
-    return String(bytes, StandardCharsets.UTF_8).removePrefix("\uFEFF") to StandardCharsets.UTF_8
 }
