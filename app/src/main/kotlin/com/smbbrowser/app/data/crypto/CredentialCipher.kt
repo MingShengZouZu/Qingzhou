@@ -68,8 +68,10 @@ object CredentialCipher {
         return encoded
     }
 
-    fun decrypt(stored: String): String {
-        if (stored.isEmpty() || !stored.startsWith(PREFIX)) return stored
+    fun isEncrypted(stored: String): Boolean = stored.startsWith(PREFIX)
+
+    fun decryptResult(stored: String): Result<String> {
+        if (stored.isEmpty() || !stored.startsWith(PREFIX)) return Result.success(stored)
         return runCatching {
             val raw = Base64.decode(stored.removePrefix(PREFIX), Base64.NO_WRAP)
             val ivLen = raw[0].toInt() and 0xFF
@@ -78,6 +80,8 @@ object CredentialCipher {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
             String(cipher.doFinal(cipherBytes), Charsets.UTF_8)
-        }.getOrDefault("")
+        }
     }
+
+    fun decrypt(stored: String): String = decryptResult(stored).getOrDefault("")
 }

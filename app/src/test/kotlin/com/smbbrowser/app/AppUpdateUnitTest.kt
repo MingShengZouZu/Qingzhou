@@ -1,5 +1,6 @@
 package com.smbbrowser.app
 
+import com.smbbrowser.app.data.crypto.Sha256Verifier
 import com.smbbrowser.app.data.update.VersionComparator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,13 +21,14 @@ class AppUpdateUnitTest {
     }
 
     @Test
-    fun versionComparator_detectsPreReleasesAndSha256() {
+    fun versionComparator_detectsPreReleasesAndBoundSha256() {
         assertTrue(VersionComparator.isPreRelease("v2.1.0-beta.1"))
         assertTrue(VersionComparator.isPreRelease("2.1.0-RC1"))
         assertFalse(VersionComparator.isPreRelease("v2.1.0"))
 
         val validHash = "a".repeat(64)
-        assertEquals(validHash, VersionComparator.extractSha256("Release notes\nSHA-256: $validHash\nDone"))
-        assertNull(VersionComparator.extractSha256("No checksum here"))
+        val notes = "| `Qingzhou-v2.0.1.apk` | 6.0 MB | `$validHash` |"
+        assertEquals(validHash, Sha256Verifier.extractSha256ForFile(notes, "Qingzhou-v2.0.1.apk"))
+        assertNull(Sha256Verifier.extractSha256ForFile(notes, "Other-file.apk"))
     }
 }

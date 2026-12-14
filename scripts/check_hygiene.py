@@ -34,18 +34,27 @@ TEXT_EXTENSIONS = {
 }
 
 
-def git_tracked_files(root: Path) -> list[str]:
-    result = subprocess.run(
-        ["git", "ls-files"],
-        cwd=root,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=False,
-    )
-    if result.returncode != 0:
+def git_tracked_files(root: Path, errors: list[str]) -> list[str]:
+    try:
+        result = subprocess.run(
+            ["git", "ls-files"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+    except OSError as exc:
+        errors.append(f"[GIT FAIL-CLOSED] Failed to execute 'git ls-files': {exc}")
         return []
-    return [line.strip().replace("\\", "/") for line in result.stdout.splitlines() if line.strip()]
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout).strip()
+        errors.append(f"[GIT FAIL-CLOSED] 'git ls-files' exited with code {result.returncode}: {detail}")
+        return []
+    tracked = [line.strip().replace("\\", "/") for line in result.stdout.splitlines() if line.strip()]
+    if not tracked:
+        errors.append("[GIT FAIL-CLOSED] 'git ls-files' returned 0 tracked files; refusing to skip checks.")
+    return tracked
 
 
 def check_forbidden_and_size(root: Path, tracked: list[str], cfg: dict, errors: list[str]) -> None:
@@ -164,16 +173,10 @@ def check_forbidden_imports(root: Path, cfg: dict, errors: list[str]) -> None:
                 errors.append(f"[ARCH BOUNDARY] {rel}:{line_no} violates '{rule['name']}' ({reason})")
 
 
-def check_android_permissions(root: Path, cfg: dict, errors: list[str]) -> None:
-    perm_cfg = cfg.get("androidManifestPermissions")
-    if not perm_cfg:
-        return
-    manifest = root / perm_cfg["manifestPath"]
+def _verify_manifest_file(manifest: Path, rel_label: str, allowed: set[str], errors: list[str]) -> None:
     if not manifest.is_file():
-        errors.append(f"[MANIFEST] AndroidManifest.xml not found at {perm_cfg['manifestPath']}")
+        errors.append(f"[MANIFEST] AndroidManifest.xml not found at {rel_label}")
         return
-
-    allowed = set(perm_cfg.get("allowed", []))
     tree = ET.parse(manifest)
     android_ns = "{http://schemas.android.com/apk/res/android}name"
     found = set()
@@ -183,9 +186,22 @@ def check_android_permissions(root: Path, cfg: dict, errors: list[str]) -> None:
             found.add(perm)
     for extra in sorted(found - allowed):
         errors.append(
-            f"[PERMISSION] Unapproved Android permission '{extra}' in {perm_cfg['manifestPath']}. "
+            f"[PERMISSION] Unapproved Android permission '{extra}' in {rel_label}. "
             f"Requires explicit review & .hygiene.json allowlist update."
         )
+
+
+def check_android_permissions(root: Path, cfg: dict, errors: list[str], check_merged: bool = False) -> None:
+    perm_cfg = cfg.get("androidManifestPermissions")
+    if not perm_cfg:
+        return
+    allowed = set(perm_cfg.get("allowed", []))
+    _verify_manifest_file(root / perm_cfg["manifestPath"], perm_cfg["manifestPath"], allowed, errors)
+
+    merged_rel = perm_cfg.get("mergedManifestPath")
+    if check_merged and merged_rel:
+        merged_allowed = allowed | set(perm_cfg.get("allowedMergedExtras", []))
+        _verify_manifest_file(root / merged_rel, merged_rel, merged_allowed, errors)
 
 
 def check_artifact_budgets(root: Path, cfg: dict, errors: list[str]) -> None:
@@ -222,13 +238,13 @@ def main() -> int:
 
     errors: list[str] = []
     warnings: list[str] = []
-    tracked = git_tracked_files(root)
+    tracked = git_tracked_files(root, errors)
 
     check_forbidden_and_size(root, tracked, cfg, errors)
     check_secrets(root, tracked, cfg, errors)
     check_file_lines(root, cfg, errors, warnings)
     check_forbidden_imports(root, cfg, errors)
-    check_android_permissions(root, cfg, errors)
+    check_android_permissions(root, cfg, errors, check_merged=args.check_artifacts)
     if args.check_artifacts:
         check_artifact_budgets(root, cfg, errors)
 

@@ -113,11 +113,6 @@ object VersionComparator {
         val core = normalize(raw).substringBefore('-').substringBefore('+')
         return core.split('.').mapNotNull { it.trim().toIntOrNull() }
     }
-
-    fun extractSha256(releaseNotes: String): String? {
-        val regex = Regex("(?i)sha-?256\\s*[:=]?\\s*([0-9a-f]{64})")
-        return regex.find(releaseNotes)?.groupValues?.getOrNull(1)?.lowercase(Locale.ROOT)
-    }
 }
 
 @Serializable
@@ -242,8 +237,17 @@ class AppUpdateManager(
                 val ignored = settingsRepository.settings.value.ignoredUpdateVersion
                 val isIgnored = !manual && ignored.equals(release.versionName, ignoreCase = true)
                 val existingApk = cachedApkFile(release)
-                val alreadyDownloaded = existingApk.isFile &&
-                    (release.apkSizeBytes <= 0L || existingApk.length() == release.apkSizeBytes)
+                val alreadyDownloaded = if (existingApk.isFile) {
+                    val verifyCached = Sha256Verifier.verifyFile(existingApk, release.expectedSha256)
+                    if (verifyCached is Sha256VerifyResult.Valid) {
+                        true
+                    } else {
+                        existingApk.delete()
+                        false
+                    }
+                } else {
+                    false
+                }
 
                 _state.update {
                     it.copy(
@@ -431,6 +435,20 @@ class AppUpdateManager(
             _state.update { it.copy(stage = UpdateStage.AVAILABLE, downloadedApkFile = null) }
             return InstallLaunchResult.FAILED
         }
+        // Fail-closed: re-verify SHA-256 right before launching installer (covers cached APK & permission resume)
+        val expectedSha = _state.value.release?.expectedSha256
+        if (Sha256Verifier.verifyFile(apk, expectedSha) !is Sha256VerifyResult.Valid) {
+            apk.delete()
+            _state.update {
+                it.copy(
+                    stage = UpdateStage.ERROR,
+                    downloadedApkFile = null,
+                    needsInstallPermission = false,
+                    errorMessage = "安装包 SHA-256 完整性校验失败，请重新下载官方安装包",
+                )
+            }
+            return InstallLaunchResult.FAILED
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !activityContext.packageManager.canRequestPackageInstalls()
         ) {
@@ -524,7 +542,6 @@ class AppUpdateManager(
         val expectedSha = Sha256Verifier.normalizeSha256(apkAsset.digest)
             ?: checksumsAsset?.downloadUrl?.let { fetchChecksumFromSumsUrl(it, apkAsset.name) }
             ?: Sha256Verifier.extractSha256ForFile(dto.body, apkAsset.name)
-            ?: VersionComparator.extractSha256(dto.body)
 
         val ver = VersionComparator.normalize(dto.tagName.ifBlank { dto.name })
         return ReleaseInfo(

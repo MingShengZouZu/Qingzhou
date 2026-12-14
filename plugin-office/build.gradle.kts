@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.library)
 }
@@ -66,6 +68,45 @@ tasks.register("buildDexPlugin") {
     val code = proc.waitFor()
     if (output.isNotBlank()) println(output)
     if (code != 0) error("d8 failed with exit code $code")
+
+    // Embed static plugin metadata manifest (allows host to identify plugin before DexClassLoader)
+    val manifestDir = layout.buildDirectory.dir("tmp/plugin-manifest").get().asFile.apply { mkdirs() }
+    val manifestFile = manifestDir.resolve("MANIFEST.MF")
+    manifestFile.writeText(
+      "Manifest-Version: 1.0\r\n" +
+        "Qingzhou-Plugin-Id: office\r\n" +
+        "Qingzhou-Plugin-Impl: com.smbbrowser.plugin.office.OfficePluginServiceImpl\r\n\r\n",
+      Charsets.UTF_8,
+    )
+    val jarExe = file(System.getProperty("java.home")).resolve("bin/jar.exe").takeIf { it.isFile }
+      ?: file(System.getProperty("java.home")).resolve("bin/jar")
+    val jarProc = ProcessBuilder(jarExe.absolutePath, "ufm", outJar.absolutePath, manifestFile.absolutePath)
+      .redirectErrorStream(true).start()
+    val jarOut = jarProc.inputStream.bufferedReader().readText()
+    if (jarProc.waitFor() != 0) error("jar manifest update failed: $jarOut")
+
+    // Sign plugin JAR with the official release keystore when available
+    val ksPropsFile = rootProject.file("keystore.properties")
+    if (ksPropsFile.isFile) {
+      val props = Properties().apply { ksPropsFile.inputStream().use { load(it) } }
+      val storeFile = props.getProperty("storeFile")?.let { rootProject.file(it) }
+      if (storeFile != null && storeFile.isFile) {
+        val jarsignerExe = file(System.getProperty("java.home")).resolve("bin/jarsigner.exe").takeIf { it.isFile }
+          ?: file(System.getProperty("java.home")).resolve("bin/jarsigner")
+        val signProc = ProcessBuilder(
+          jarsignerExe.absolutePath,
+          "-keystore", storeFile.absolutePath,
+          "-storepass", props.getProperty("storePassword"),
+          "-keypass", props.getProperty("keyPassword"),
+          "-digestalg", "SHA-256",
+          outJar.absolutePath,
+          props.getProperty("keyAlias"),
+        ).redirectErrorStream(true).start()
+        val signOut = signProc.inputStream.bufferedReader().readText()
+        if (signProc.waitFor() != 0) error("jarsigner failed: $signOut")
+        println("Signed Office DEX plugin with official release certificate.")
+      }
+    }
     println("Built Office DEX plugin: ${outJar.absolutePath} (${outJar.length() / 1024} KB)")
   }
 }

@@ -16,24 +16,65 @@ class ServerRepository(context: Context) {
         encodeDefaults = true
     }
 
+    private val preservedCiphertexts = mutableMapOf<String, String>()
+
     private val _servers = MutableStateFlow(loadServers())
     val servers: StateFlow<List<SmbServer>> = _servers.asStateFlow()
 
     private fun loadServers(): List<SmbServer> {
         val raw = prefs.getString(KEY_SERVERS_JSON, null) ?: return emptyList()
-        return runCatching {
+        var needsPlaintextMigration = false
+        val loaded = runCatching {
             json.decodeFromString<List<SmbServer>>(raw).map { server ->
-                server.copy(password = CredentialCipher.decrypt(server.password))
+                val stored = server.password
+                if (stored.isEmpty()) {
+                    server
+                } else if (CredentialCipher.isEncrypted(stored)) {
+                    val decrypted = CredentialCipher.decryptResult(stored)
+                    if (decrypted.isSuccess) {
+                        preservedCiphertexts.remove(server.id)
+                        server.copy(password = decrypted.getOrThrow())
+                    } else {
+                        // Preserve original ciphertext so subsequent reorder/metadata saves never wipe it
+                        preservedCiphertexts[server.id] = stored
+                        server.copy(password = "")
+                    }
+                } else {
+                    // Legacy plaintext credential detected -> migrate to encrypted storage
+                    needsPlaintextMigration = true
+                    server
+                }
             }
         }.getOrDefault(emptyList())
+
+        if (needsPlaintextMigration && loaded.isNotEmpty()) {
+            runCatching { persistEncryptedOnly(loaded) }
+        }
+        return loaded
     }
 
-    private fun persist(list: List<SmbServer>) {
+    private fun persistEncryptedOnly(list: List<SmbServer>) {
+        val validIds = list.map { it.id }.toSet()
+        preservedCiphertexts.keys.retainAll(validIds)
+
         val encrypted = list.map { server ->
-            server.copy(password = CredentialCipher.encrypt(server.password))
+            val pwd = server.password
+            val storedPassword = when {
+                pwd.isNotEmpty() -> {
+                    preservedCiphertexts.remove(server.id)
+                    CredentialCipher.encrypt(pwd)
+                }
+                preservedCiphertexts.containsKey(server.id) -> preservedCiphertexts.getValue(server.id)
+                else -> ""
+            }
+            server.copy(password = storedPassword)
         }
         val encoded = json.encodeToString(encrypted)
         prefs.edit().putString(KEY_SERVERS_JSON, encoded).apply()
+    }
+
+    private fun persist(list: List<SmbServer>) {
+        persistEncryptedOnly(list)
         _servers.value = list
     }
 

@@ -3,6 +3,8 @@ package com.smbbrowser.app.data.plugin
 import android.content.Context
 import android.net.Uri
 import com.smbbrowser.app.BuildConfig
+import com.smbbrowser.app.data.crypto.PluginSignatureVerifier
+import com.smbbrowser.app.data.crypto.PluginVerifyResult
 import com.smbbrowser.app.data.crypto.Sha256Verifier
 import com.smbbrowser.app.data.crypto.Sha256VerifyResult
 import com.smbbrowser.app.data.update.AppUpdateManager
@@ -211,7 +213,14 @@ class PluginManager(
         else -> false
     }
 
+    private val requireOfficialSignature: Boolean = !BuildConfig.DEBUG
+
     private inline fun <reified T> loadServiceFromDex(dexJar: File, implClassName: String): T? {
+        val verified = PluginSignatureVerifier.verifyPluginJar(
+            file = dexJar,
+            requireSignature = requireOfficialSignature,
+        )
+        if (verified !is PluginVerifyResult.Verified) return null
         return runCatching {
             // Android 14+ (API 34+) strictly requires dynamically loaded DEX files to be read-only
             if (dexJar.canWrite()) {
@@ -263,24 +272,19 @@ class PluginManager(
                     downloadToFile(route.wrapUrl(asset.downloadUrl), partFile, asset.size, pluginId, route.label)
                 }
                 if (attempt.isSuccess) {
-                    // Mandatory fail-closed SHA-256 verification before committing or invoking DexClassLoader
-                    when (Sha256Verifier.verifyFile(partFile, resolved.expectedSha256)) {
-                        is Sha256VerifyResult.Valid -> Unit
-                        Sha256VerifyResult.MissingChecksum,
-                        is Sha256VerifyResult.Mismatch,
-                        -> {
-                            partFile.delete()
-                            lastError = IllegalStateException("插件包 SHA-256 完整性校验失败，可能已被篡改，已拒绝加载")
-                            continue
-                        }
-                    }
-                    val installRes = commitDexJar(spec, partFile)
-                    if (installRes.isSuccess) {
-                        updateDownload(pluginId) { PluginDownloadState() }
-                        refreshInstalledStates()
-                        return@launch
+                    val verifyErr = verifyDownloadedPlugin(partFile, resolved.expectedSha256)
+                    if (verifyErr != null) {
+                        partFile.delete()
+                        lastError = verifyErr
                     } else {
-                        lastError = installRes.exceptionOrNull()
+                        val installRes = commitDexJar(spec, partFile)
+                        if (installRes.isSuccess) {
+                            updateDownload(pluginId) { PluginDownloadState() }
+                            refreshInstalledStates()
+                            return@launch
+                        } else {
+                            lastError = installRes.exceptionOrNull()
+                        }
                     }
                 } else {
                     val err = attempt.exceptionOrNull()
@@ -302,6 +306,21 @@ class PluginManager(
         }
     }
 
+    private fun verifyDownloadedPlugin(partFile: File, expectedSha256: String): Throwable? {
+        if (Sha256Verifier.verifyFile(partFile, expectedSha256) !is Sha256VerifyResult.Valid) {
+            return IllegalStateException("插件包 SHA-256 完整性校验失败，可能已被篡改，已拒绝加载")
+        }
+        val sigResult = PluginSignatureVerifier.verifyPluginJar(
+            file = partFile,
+            requireSignature = requireOfficialSignature,
+        )
+        return if (sigResult is PluginVerifyResult.Rejected) {
+            IllegalStateException(sigResult.reason)
+        } else {
+            null
+        }
+    }
+
     /**
      * Imports a local .dex.jar plugin file picked by the user (offline install / local testing).
      * Automatically detects which official Qingzhou plugin the file provides.
@@ -314,25 +333,39 @@ class PluginManager(
                     FileOutputStream(tempFile).use { output -> input.copyTo(output, 64 * 1024) }
                 } ?: throw IllegalStateException("无法读取所选插件文件")
 
-                // Probe read-only copy to detect which contract this .dex.jar implements
-                tempFile.setReadOnly()
-                tempFile.setWritable(false, false)
-                val matchedSpec = catalog.firstOrNull { spec ->
-                    runCatching {
-                        val loader = DexClassLoader(
-                            tempFile.absolutePath,
-                            dexCacheDir.absolutePath,
-                            null,
-                            javaClass.classLoader,
-                        )
-                        val instance = loader.loadClass(spec.implClassName).getDeclaredConstructor().newInstance()
-                        when (spec.id) {
-                            QingzhouPluginIds.OFFICE -> instance is OfficePluginService
-                            QingzhouPluginIds.ARCHIVE -> instance is ArchivePluginService
-                            else -> false
+                // 1. Static signature & manifest verification BEFORE any DexClassLoader execution
+                val verifyResult = PluginSignatureVerifier.verifyPluginJar(
+                    file = tempFile,
+                    requireSignature = requireOfficialSignature,
+                )
+                val verified = when (verifyResult) {
+                    is PluginVerifyResult.Verified -> verifyResult
+                    is PluginVerifyResult.Rejected -> throw IllegalStateException(verifyResult.reason)
+                }
+
+                // 2. Identify plugin statically from verified manifest first; fallback only after trust is established
+                val matchedSpec = verified.pluginId?.let { specFor(it) }
+                    ?: run {
+                        tempFile.setReadOnly()
+                        tempFile.setWritable(false, false)
+                        catalog.firstOrNull { spec ->
+                            runCatching {
+                                val loader = DexClassLoader(
+                                    tempFile.absolutePath,
+                                    dexCacheDir.absolutePath,
+                                    null,
+                                    javaClass.classLoader,
+                                )
+                                val instance = loader.loadClass(spec.implClassName)
+                                    .getDeclaredConstructor().newInstance()
+                                when (spec.id) {
+                                    QingzhouPluginIds.OFFICE -> instance is OfficePluginService
+                                    QingzhouPluginIds.ARCHIVE -> instance is ArchivePluginService
+                                    else -> false
+                                }
+                            }.getOrDefault(false)
                         }
-                    }.getOrDefault(false)
-                } ?: throw IllegalStateException("未识别为有效的轻舟 .dex.jar 插件包")
+                    } ?: throw IllegalStateException("未识别为有效的轻舟 .dex.jar 插件包")
 
                 commitDexJar(matchedSpec, tempFile).getOrThrow()
                 activeJobs.remove(matchedSpec.id)?.cancel()
@@ -348,32 +381,72 @@ class PluginManager(
         }
     }
 
+    /**
+     * Transactional plugin replacement with automatic rollback to the previous
+     * working plugin binary if verification or class loading fails.
+     */
     @Synchronized
     private fun commitDexJar(spec: PluginSpec, sourceTemp: File): Result<Unit> = runCatching {
         val target = pluginFileFor(spec)
+        val backup = File(pluginsDir, "${spec.assetFileName}.bak")
         clearCacheFor(spec.id)
+
+        // Stage 1: preserve existing working plugin as backup
+        var hasBackup = false
+        if (backup.exists()) {
+            backup.setWritable(true)
+            backup.delete()
+        }
         if (target.exists()) {
             target.setWritable(true)
-            target.delete()
+            if (!target.renameTo(backup)) {
+                target.copyTo(backup, overwrite = true)
+                target.delete()
+            }
+            hasBackup = backup.isFile
         }
-        sourceTemp.setWritable(true)
-        if (!sourceTemp.renameTo(target)) {
-            sourceTemp.copyTo(target, overwrite = true)
-            sourceTemp.delete()
-        }
-        // Lock strictly read-only for Android 14+ DexClassLoader compliance
-        target.setReadOnly()
-        target.setWritable(false, false)
 
-        val verified = when (spec.id) {
-            QingzhouPluginIds.OFFICE -> loadOfficeService() != null
-            QingzhouPluginIds.ARCHIVE -> loadArchiveService() != null
-            else -> false
-        }
-        if (!verified) {
-            target.setWritable(true)
-            target.delete()
-            throw IllegalStateException("插件包校验失败，无法加载入口类")
+        // Stage 2: move new verified plugin into place and lock read-only
+        try {
+            sourceTemp.setWritable(true)
+            if (!sourceTemp.renameTo(target)) {
+                sourceTemp.copyTo(target, overwrite = true)
+                sourceTemp.delete()
+            }
+            target.setReadOnly()
+            target.setWritable(false, false)
+
+            val loaded = when (spec.id) {
+                QingzhouPluginIds.OFFICE -> loadOfficeService() != null
+                QingzhouPluginIds.ARCHIVE -> loadArchiveService() != null
+                else -> false
+            }
+            if (!loaded) {
+                throw IllegalStateException("插件包校验失败，无法加载入口类")
+            }
+
+            // Stage 3: commit succeeded, remove backup
+            if (hasBackup && backup.exists()) {
+                backup.setWritable(true)
+                backup.delete()
+            }
+        } catch (t: Throwable) {
+            // Rollback: remove broken new file and restore previous working plugin
+            clearCacheFor(spec.id)
+            if (target.exists()) {
+                target.setWritable(true)
+                target.delete()
+            }
+            if (hasBackup && backup.isFile) {
+                backup.setWritable(true)
+                if (!backup.renameTo(target)) {
+                    backup.copyTo(target, overwrite = true)
+                    backup.delete()
+                }
+                target.setReadOnly()
+                target.setWritable(false, false)
+            }
+            throw t
         }
     }
 
