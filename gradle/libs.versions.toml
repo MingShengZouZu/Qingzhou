@@ -17,7 +17,7 @@ dcerpc = "0.12.13"
 media3 = "1.6.1"
 slf4j = "1.7.36"
 commonsCompress = "1.27.1"
-xz = "1.10"
+xz = "1.12"
 junrar = "7.5.5"
 detekt = "1.23.8"
 
