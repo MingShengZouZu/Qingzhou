@@ -49,7 +49,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Run Detekt
-        run: ./gradlew detekt --no-configuration-cache --console=plain
+        run: chmod +x gradlew && ./gradlew detekt --no-configuration-cache --console=plain
 
   unit-tests:
     name: "3. Multi-Module Unit Tests"
@@ -68,7 +68,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Run all JVM unit tests
-        run: ./gradlew :app:testDebugUnitTest :plugin-office:testDebugUnitTest :plugin-archive:testDebugUnitTest --no-configuration-cache --console=plain
+        run: chmod +x gradlew && ./gradlew :app:testDebugUnitTest :plugin-office:testDebugUnitTest :plugin-archive:testDebugUnitTest --no-configuration-cache --console=plain
 
       - name: Upload test reports on failure
         if: failure()
@@ -98,7 +98,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Assemble Release APK & DEX Plugins (with R8 + LintVital)
-        run: ./gradlew :app:assembleRelease :plugin-office:buildDexPlugin :plugin-archive:buildDexPlugin --no-configuration-cache --console=plain
+        run: chmod +x gradlew && ./gradlew :app:assembleRelease :plugin-office:buildDexPlugin :plugin-archive:buildDexPlugin --no-configuration-cache --console=plain
 
       - name: Verify artifact size budgets
         run: python3 scripts/check_hygiene.py --check-artifacts
