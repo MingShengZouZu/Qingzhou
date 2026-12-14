@@ -99,6 +99,10 @@ private data class ResolvedPluginAsset(
  */
 class PluginManager(
     private val context: Context,
+    private val releaseApiUrls: List<String> = DEFAULT_RELEASE_API_URLS,
+    private val routes: List<UpdateMirrorRoute> = DEFAULT_ROUTES,
+    private val requireOfficialSignature: Boolean = !BuildConfig.DEBUG,
+    autoInitRefresh: Boolean = true,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val json = Json { ignoreUnknownKeys = true }
@@ -134,18 +138,14 @@ class PluginManager(
         ),
     )
 
-    private val routes: List<UpdateMirrorRoute> = listOf(
-        UpdateMirrorRoute("ghproxy", "国内镜像 1") { raw -> "https://gh-proxy.com/$raw" },
-        UpdateMirrorRoute("ghfast", "国内镜像 2") { raw -> "https://ghfast.top/$raw" },
-        UpdateMirrorRoute("direct", "GitHub 直连") { raw -> raw },
-    )
-
     private val _plugins = MutableStateFlow(catalog.map { PluginItemState(spec = it) })
     val plugins: StateFlow<List<PluginItemState>> = _plugins.asStateFlow()
 
     init {
-        scope.launch {
-            refreshInstalledStates()
+        if (autoInitRefresh) {
+            scope.launch {
+                refreshInstalledStates()
+            }
         }
     }
 
@@ -233,8 +233,6 @@ class PluginManager(
         QingzhouPluginIds.ARCHIVE -> loadArchiveService() != null
         else -> false
     }
-
-    private val requireOfficialSignature: Boolean = !BuildConfig.DEBUG
 
     private inline fun <reified T> loadServiceFromDex(dexJar: File, implClassName: String): T? {
         val verified = PluginSignatureVerifier.verifyPluginJar(
@@ -498,12 +496,8 @@ class PluginManager(
     }
 
     private suspend fun fetchPluginAsset(spec: PluginSpec): Result<ResolvedPluginAsset> = withContext(Dispatchers.IO) {
-        val urls = listOf(
-            AppUpdateManager.GITHUB_LATEST_API,
-            "https://gh-proxy.com/${AppUpdateManager.GITHUB_LATEST_API}",
-        )
         var lastError: Throwable? = null
-        for (url in urls) {
+        for (url in releaseApiUrls) {
             try {
                 val conn = (URL(url).openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
@@ -641,5 +635,17 @@ class PluginManager(
                 if (item.spec.id == pluginId) item.copy(download = transform(item.download)) else item
             }
         }
+    }
+
+    companion object {
+        private val DEFAULT_RELEASE_API_URLS: List<String> = listOf(
+            AppUpdateManager.GITHUB_LATEST_API,
+            "https://gh-proxy.com/${AppUpdateManager.GITHUB_LATEST_API}",
+        )
+        private val DEFAULT_ROUTES: List<UpdateMirrorRoute> = listOf(
+            UpdateMirrorRoute("ghproxy", "国内镜像 1") { raw -> "https://gh-proxy.com/$raw" },
+            UpdateMirrorRoute("ghfast", "国内镜像 2") { raw -> "https://ghfast.top/$raw" },
+            UpdateMirrorRoute("direct", "GitHub 直连") { raw -> raw },
+        )
     }
 }
