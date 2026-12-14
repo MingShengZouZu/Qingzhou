@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.util.concurrent.ConcurrentHashMap
 
 @Immutable
 data class PrewarmStatus(
@@ -42,9 +43,16 @@ class MediaPrewarmIndexer(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var activeJob: Job? = null
+    private val revokedServerIds = ConcurrentHashMap.newKeySet<String>()
 
     private val _status = MutableStateFlow(PrewarmStatus())
     val status: StateFlow<PrewarmStatus> = _status.asStateFlow()
+
+    /** N10 fix: immediately revoke a deleted server so in-flight prewarm stops indexing it. */
+    fun cancelServer(serverId: String) {
+        revokedServerIds.add(serverId)
+        activeJob?.cancel()
+    }
 
     fun triggerPrewarm(
         servers: List<SmbServer>,
@@ -52,6 +60,7 @@ class MediaPrewarmIndexer(
         force: Boolean = false,
     ) {
         if (servers.isEmpty()) return
+        servers.forEach { revokedServerIds.remove(it.id) }
         if (activeJob?.isActive == true) {
             if (!force) return
             activeJob?.cancel()
@@ -73,6 +82,7 @@ class MediaPrewarmIndexer(
 
             try {
                 for (server in servers) {
+                    if (revokedServerIds.contains(server.id)) continue
                     if (!isHostReachable(server.host, server.port)) continue
 
                     val shareNames = resolveShares(server)
@@ -85,9 +95,14 @@ class MediaPrewarmIndexer(
                         val queue = ArrayDeque<Pair<String, Int>>()
                         queue.add("" to 0)
 
-                        while (queue.isNotEmpty() && serverDirsScanned < MAX_DIRS_PER_SERVER) {
+                        while (
+                            queue.isNotEmpty() &&
+                            serverDirsScanned < MAX_DIRS_PER_SERVER &&
+                            !revokedServerIds.contains(server.id)
+                        ) {
                             val (path, depth) = queue.removeFirst()
-                            val items = smbClient.listDirectory(shareServer, path).getOrNull() ?: continue
+                            val items = smbClient.listDirectory(shareServer, path).getOrNull()
+                            if (items == null || revokedServerIds.contains(server.id)) continue
                             serverDirsScanned++
                             scannedDirs++
                             _status.update { it.copy(scannedDirs = scannedDirs) }

@@ -58,6 +58,10 @@ class Sha256VerifierTest {
         assertEquals(apkHash, Sha256Verifier.extractSha256ForFile(notes, "Qingzhou-v2.0.0.apk"))
         assertEquals(officeHash, Sha256Verifier.extractSha256ForFile(notes, "Qingzhou-plugin-office.dex.jar"))
         assertNull(Sha256Verifier.extractSha256ForFile(notes, "Qingzhou-plugin-archive.dex.jar"))
+
+        // N09 regression: shorter filename must not match longer filename containing it as substring
+        val similarNotes = "| `Qingzhou-v2.0.0.apk.bak` | 5.95 MB | `$apkHash` |"
+        assertNull(Sha256Verifier.extractSha256ForFile(similarNotes, "Qingzhou-v2.0.0.apk"))
     }
 
     @Test

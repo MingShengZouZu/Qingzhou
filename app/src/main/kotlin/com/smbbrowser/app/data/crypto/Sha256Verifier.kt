@@ -68,8 +68,10 @@ object Sha256Verifier {
     fun extractSha256ForFile(releaseNotes: String, fileName: String): String? {
         val target = fileName.trim()
         if (target.isEmpty()) return null
+        // N09 fix: exact filename token boundary prevents "app.apk" from matching "app.apk.bak"
+        val exactToken = Regex("(?i)(?<![A-Za-z0-9._-])${Regex.escape(target)}(?![A-Za-z0-9._-])")
         releaseNotes.lineSequence().forEach { line ->
-            if (line.contains(target, ignoreCase = true)) {
+            if (exactToken.containsMatchIn(line)) {
                 val hex = INLINE_HEX_64_REGEX.find(line)?.groupValues?.getOrNull(1)
                 val normalized = normalizeSha256(hex)
                 if (normalized != null) return normalized
