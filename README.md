@@ -58,7 +58,7 @@
 
 | 模块 | 产物文件名 | 体积 | 核心能力 |
 | :--- | :--- | :---: | :--- |
-| **轻舟主程序** (`:app`) | `Qingzhou-v2.0.0.apk` | ~5.95 MB | SMB2-3.1.1 客户端、FTS5 检索、图影音/PDF/文本/ZIP 预览、传输队列与插件中心 |
+| **轻舟主程序** (`:app`) | `Qingzhou-v2.0.1.apk` | ~5.95 MB | SMB2-3.1.1 客户端、FTS5 检索、图影音/PDF/文本/ZIP 预览、传输队列与插件中心 |
 | **Office 办公插件** (`:plugin-office`) | `Qingzhou-plugin-office.dex.jar` | ~44 KB | 在轻舟页内离线高还原预览 `DOCX` / `XLSX` / `PPTX` / `CSV` / `TSV`，支持双指缩放与大纲/分表视图 |
 | **多格式压缩插件** (`:plugin-archive`) | `Qingzhou-plugin-archive.dex.jar` | ~0.98 MB | 扩展支持 `7Z` / `RAR` / `TAR` / `TAR.GZ (TGZ)` / `TAR.BZ2 (TBZ2)` / `TAR.XZ (TXZ)`；**`.7z` 支持基于 SMB 远端流式直读** |
 
