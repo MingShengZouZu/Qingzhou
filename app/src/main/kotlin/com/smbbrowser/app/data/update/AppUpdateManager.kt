@@ -141,6 +141,8 @@ private data class GitHubAssetDto(
 class AppUpdateManager(
     private val context: Context,
     private val settingsRepository: AppSettingsRepository,
+    private val releaseApiUrls: List<String> = DEFAULT_RELEASE_API_URLS,
+    val downloadRoutes: List<UpdateMirrorRoute> = DEFAULT_DOWNLOAD_ROUTES,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val json = Json { ignoreUnknownKeys = true }
@@ -149,24 +151,6 @@ class AppUpdateManager(
     val state: StateFlow<UpdateUiState> = _state.asStateFlow()
 
     private var downloadJob: Job? = null
-
-    val downloadRoutes: List<UpdateMirrorRoute> = listOf(
-        UpdateMirrorRoute(
-            id = "ghproxy",
-            label = "国内镜像 1",
-            wrapUrl = { raw -> "https://gh-proxy.com/$raw" },
-        ),
-        UpdateMirrorRoute(
-            id = "ghfast",
-            label = "国内镜像 2",
-            wrapUrl = { raw -> "https://ghfast.top/$raw" },
-        ),
-        UpdateMirrorRoute(
-            id = "direct",
-            label = "GitHub 直连",
-            wrapUrl = { raw -> raw },
-        ),
-    )
 
     fun cleanupOldApks() {
         scope.launch {
@@ -496,12 +480,8 @@ class AppUpdateManager(
     }
 
     private suspend fun fetchLatestRelease(): Result<ReleaseInfo?> = withContext(Dispatchers.IO) {
-        val apiUrls = listOf(
-            GITHUB_LATEST_API,
-            "https://gh-proxy.com/$GITHUB_LATEST_API",
-        )
         var lastError: Throwable? = null
-        for (url in apiUrls) {
+        for (url in releaseApiUrls) {
             try {
                 val conn = (URL(url).openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
@@ -665,5 +645,27 @@ class AppUpdateManager(
         private const val UPDATES_DIR = "updates"
         private const val AUTO_CHECK_COOLDOWN_MS = 24L * 60L * 60L * 1000L
         private const val OLD_APK_TTL_MS = 7L * 24L * 60L * 60L * 1000L
+
+        private val DEFAULT_RELEASE_API_URLS: List<String> = listOf(
+            GITHUB_LATEST_API,
+            "https://gh-proxy.com/$GITHUB_LATEST_API",
+        )
+        private val DEFAULT_DOWNLOAD_ROUTES: List<UpdateMirrorRoute> = listOf(
+            UpdateMirrorRoute(
+                id = "ghproxy",
+                label = "国内镜像 1",
+                wrapUrl = { raw -> "https://gh-proxy.com/$raw" },
+            ),
+            UpdateMirrorRoute(
+                id = "ghfast",
+                label = "国内镜像 2",
+                wrapUrl = { raw -> "https://ghfast.top/$raw" },
+            ),
+            UpdateMirrorRoute(
+                id = "direct",
+                label = "GitHub 直连",
+                wrapUrl = { raw -> raw },
+            ),
+        )
     }
 }
