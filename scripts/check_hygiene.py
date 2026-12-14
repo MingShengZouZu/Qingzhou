@@ -136,6 +136,34 @@ def check_file_lines(root: Path, cfg: dict, errors: list[str], warnings: list[st
                 )
 
 
+def check_forbidden_imports(root: Path, cfg: dict, errors: list[str]) -> None:
+    rules = cfg.get("forbiddenImports", [])
+    if not rules:
+        return
+    exts = set(cfg.get("sourceExtensions", [".kt"]))
+    for rule in rules:
+        scope = root / rule["scopeDir"]
+        if not scope.exists():
+            continue
+        regex = re.compile(rule["pattern"], re.MULTILINE)
+        baseline = set(rule.get("baseline", []))
+        reason = rule.get("reason", "Architecture layer boundary violation")
+        for path in scope.rglob("*"):
+            if not path.is_file() or path.suffix not in exts:
+                continue
+            rel = path.relative_to(root).as_posix()
+            if rel in baseline:
+                continue
+            try:
+                content = path.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            match = regex.search(content)
+            if match:
+                line_no = content[: match.start()].count("\n") + 1
+                errors.append(f"[ARCH BOUNDARY] {rel}:{line_no} violates '{rule['name']}' ({reason})")
+
+
 def check_android_permissions(root: Path, cfg: dict, errors: list[str]) -> None:
     perm_cfg = cfg.get("androidManifestPermissions")
     if not perm_cfg:
@@ -199,6 +227,7 @@ def main() -> int:
     check_forbidden_and_size(root, tracked, cfg, errors)
     check_secrets(root, tracked, cfg, errors)
     check_file_lines(root, cfg, errors, warnings)
+    check_forbidden_imports(root, cfg, errors)
     check_android_permissions(root, cfg, errors)
     if args.check_artifacts:
         check_artifact_budgets(root, cfg, errors)

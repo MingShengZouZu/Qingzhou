@@ -51,6 +51,15 @@
       "plugin-office/src/main/kotlin/com/smbbrowser/plugin/office/OfficeDocumentParser.kt": 1255
     }
   },
+  "forbiddenImports": [
+    {
+      "name": "UI-to-SMB-Driver",
+      "scopeDir": "app/src/main/kotlin/com/smbbrowser/app/ui",
+      "pattern": "^\\s*import\\s+(?:com\\.hierynomus\\.smbj|com\\.rapid7)\\.",
+      "reason": "UI layer must not directly depend on low-level SMB/DCE-RPC libraries; go through data layer abstractions.",
+      "baseline": []
+    }
+  ],
   "androidManifestPermissions": {
     "manifestPath": "app/src/main/AndroidManifest.xml",
     "allowed": [
