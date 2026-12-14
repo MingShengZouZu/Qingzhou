@@ -28,7 +28,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.security.MessageDigest
+import com.smbbrowser.app.data.crypto.Sha256Verifier
+import com.smbbrowser.app.data.crypto.Sha256VerifyResult
 import java.util.Locale
 
 data class ReleaseInfo(
@@ -40,6 +41,7 @@ data class ReleaseInfo(
     val apkSizeBytes: Long,
     val htmlUrl: String,
     val expectedSha256: String? = null,
+    val checksumsUrl: String? = null,
 )
 
 data class UpdateMirrorRoute(
@@ -134,6 +136,7 @@ private data class GitHubAssetDto(
     val name: String = "",
     val size: Long = 0L,
     @SerialName("browser_download_url") val downloadUrl: String = "",
+    val digest: String? = null,
 )
 
 /**
@@ -321,6 +324,20 @@ class AppUpdateManager(
             val partFile = File(targetApk.parentFile, "${targetApk.name}.part")
             targetApk.parentFile?.mkdirs()
 
+            // Fail-closed: require a verified official 64-char SHA-256 before downloading/installing
+            val resolvedSha = Sha256Verifier.normalizeSha256(release.expectedSha256)
+                ?: release.checksumsUrl?.let { fetchChecksumFromSumsUrl(it, release.apkName) }
+            if (resolvedSha == null) {
+                _state.update {
+                    it.copy(
+                        stage = UpdateStage.ERROR,
+                        errorMessage = "该版本缺少官方 SHA-256 校验码，为保障安全已阻止自动安装",
+                        speedBytesPerSec = 0L,
+                    )
+                }
+                return@launch
+            }
+
             // Try starting from safeRouteIdx, automatically falling back through remaining routes
             val orderedIndices = (0 until downloadRoutes.size).map { (safeRouteIdx + it) % downloadRoutes.size }
             var lastError: Throwable? = null
@@ -337,13 +354,13 @@ class AppUpdateManager(
                     )
                 }
                 if (attempt.isSuccess) {
-                    // Optional SHA-256 verification if provided in release notes
-                    val expectedSha = release.expectedSha256
-                    if (!expectedSha.isNullOrBlank()) {
-                        val actualSha = computeSha256(partFile)
-                        if (!actualSha.equals(expectedSha, ignoreCase = true)) {
+                    when (Sha256Verifier.verifyFile(partFile, resolvedSha)) {
+                        is Sha256VerifyResult.Valid -> Unit
+                        Sha256VerifyResult.MissingChecksum,
+                        is Sha256VerifyResult.Mismatch,
+                        -> {
                             partFile.delete()
-                            lastError = IllegalStateException("安装包完整性校验失败，请重试")
+                            lastError = IllegalStateException("安装包 SHA-256 完整性校验失败，可能已被篡改，已阻止安装")
                             continue
                         }
                     }
@@ -482,34 +499,45 @@ class AppUpdateManager(
                 val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                 conn.disconnect()
                 val dto = json.decodeFromString<GitHubReleaseDto>(body)
-                if (dto.draft || dto.prerelease || VersionComparator.isPreRelease(dto.tagName)) {
-                    return@withContext Result.success(null)
-                }
-                val apkAsset = dto.assets.firstOrNull {
-                    it.name.endsWith(".apk", ignoreCase = true) && it.name.contains("Qingzhou", ignoreCase = true)
-                } ?: dto.assets.firstOrNull {
-                    it.name.endsWith(".apk", ignoreCase = true)
-                } ?: return@withContext Result.success(null)
-
-                val ver = VersionComparator.normalize(dto.tagName.ifBlank { dto.name })
-                return@withContext Result.success(
-                    ReleaseInfo(
-                        versionName = ver,
-                        tagName = dto.tagName.ifBlank { "v$ver" },
-                        releaseNotes = dto.body.trim().ifBlank { "包含体验优化与问题修复。" },
-                        apkUrl = apkAsset.downloadUrl,
-                        apkName = apkAsset.name,
-                        apkSizeBytes = apkAsset.size,
-                        htmlUrl = dto.htmlUrl.ifBlank { GITHUB_RELEASES_PAGE },
-                        expectedSha256 = VersionComparator.extractSha256(dto.body),
-                    ),
-                )
+                return@withContext Result.success(parseReleaseInfo(dto))
             } catch (t: Throwable) {
                 if (t is CancellationException) throw t
                 lastError = t
             }
         }
         Result.failure(lastError ?: IllegalStateException("网络连接超时"))
+    }
+
+    private fun parseReleaseInfo(dto: GitHubReleaseDto): ReleaseInfo? {
+        if (dto.draft || dto.prerelease || VersionComparator.isPreRelease(dto.tagName)) {
+            return null
+        }
+        val apkAsset = dto.assets.firstOrNull {
+            it.name.endsWith(".apk", ignoreCase = true) && it.name.contains("Qingzhou", ignoreCase = true)
+        } ?: dto.assets.firstOrNull {
+            it.name.endsWith(".apk", ignoreCase = true)
+        } ?: return null
+
+        val checksumsAsset = dto.assets.firstOrNull {
+            it.name.equals(CHECKSUMS_ASSET_NAME, ignoreCase = true)
+        }
+        val expectedSha = Sha256Verifier.normalizeSha256(apkAsset.digest)
+            ?: checksumsAsset?.downloadUrl?.let { fetchChecksumFromSumsUrl(it, apkAsset.name) }
+            ?: Sha256Verifier.extractSha256ForFile(dto.body, apkAsset.name)
+            ?: VersionComparator.extractSha256(dto.body)
+
+        val ver = VersionComparator.normalize(dto.tagName.ifBlank { dto.name })
+        return ReleaseInfo(
+            versionName = ver,
+            tagName = dto.tagName.ifBlank { "v$ver" },
+            releaseNotes = dto.body.trim().ifBlank { "包含体验优化与问题修复。" },
+            apkUrl = apkAsset.downloadUrl,
+            apkName = apkAsset.name,
+            apkSizeBytes = apkAsset.size,
+            htmlUrl = dto.htmlUrl.ifBlank { GITHUB_RELEASES_PAGE },
+            expectedSha256 = expectedSha,
+            checksumsUrl = checksumsAsset?.downloadUrl,
+        )
     }
 
     private suspend fun downloadFromUrl(
@@ -581,23 +609,36 @@ class AppUpdateManager(
         return File(File(context.cacheDir, UPDATES_DIR), "Qingzhou-$safeVer.apk")
     }
 
-    private fun computeSha256(file: File): String {
-        val md = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { fis ->
-            val buf = ByteArray(64 * 1024)
-            while (true) {
-                val read = fis.read(buf)
-                if (read <= 0) break
-                md.update(buf, 0, read)
+    private fun fetchChecksumFromSumsUrl(sumsUrl: String, targetFileName: String): String? {
+        for (route in downloadRoutes) {
+            val content = runCatching {
+                val conn = (URL(route.wrapUrl(sumsUrl)).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    instanceFollowRedirects = true
+                    connectTimeout = 8000
+                    readTimeout = 10000
+                    setRequestProperty("User-Agent", "Qingzhou-Android/${BuildConfig.VERSION_NAME}")
+                }
+                try {
+                    if (conn.responseCode !in 200..299) return@runCatching null
+                    conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                } finally {
+                    conn.disconnect()
+                }
+            }.getOrNull()
+            if (!content.isNullOrBlank()) {
+                val matched = Sha256Verifier.lookupChecksum(Sha256Verifier.parseSha256Sums(content), targetFileName)
+                if (matched != null) return matched
             }
         }
-        return md.digest().joinToString("") { "%02x".format(it) }
+        return null
     }
 
     companion object {
         const val GITHUB_REPO = "MingShengZouZu/Qingzhou"
         const val GITHUB_LATEST_API = "https://api.github.com/repos/$GITHUB_REPO/releases/latest"
         const val GITHUB_RELEASES_PAGE = "https://github.com/$GITHUB_REPO/releases"
+        const val CHECKSUMS_ASSET_NAME = "SHA256SUMS.txt"
         private const val UPDATES_DIR = "updates"
         private const val AUTO_CHECK_COOLDOWN_MS = 24L * 60L * 60L * 1000L
         private const val OLD_APK_TTL_MS = 7L * 24L * 60L * 60L * 1000L

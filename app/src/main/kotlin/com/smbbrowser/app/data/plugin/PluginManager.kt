@@ -3,6 +3,8 @@ package com.smbbrowser.app.data.plugin
 import android.content.Context
 import android.net.Uri
 import com.smbbrowser.app.BuildConfig
+import com.smbbrowser.app.data.crypto.Sha256Verifier
+import com.smbbrowser.app.data.crypto.Sha256VerifyResult
 import com.smbbrowser.app.data.update.AppUpdateManager
 import com.smbbrowser.app.data.update.UpdateMirrorRoute
 import com.smbbrowser.plugin.sdk.ArchivePluginService
@@ -71,6 +73,7 @@ data class PluginItemState(
 @Serializable
 private data class PluginReleaseDto(
     @SerialName("tag_name") val tagName: String = "",
+    val body: String = "",
     val assets: List<PluginAssetDto> = emptyList(),
 )
 
@@ -79,6 +82,12 @@ private data class PluginAssetDto(
     val name: String = "",
     val size: Long = 0L,
     @SerialName("browser_download_url") val downloadUrl: String = "",
+    val digest: String? = null,
+)
+
+private data class ResolvedPluginAsset(
+    val asset: PluginAssetDto,
+    val expectedSha256: String,
 )
 
 /**
@@ -227,7 +236,7 @@ class PluginManager(
             updateDownload(pluginId) {
                 PluginDownloadState(status = PluginDownloadStatus.FETCHING_META)
             }
-            val asset = fetchPluginAsset(spec).getOrElse { err ->
+            val resolved = fetchPluginAsset(spec).getOrElse { err ->
                 updateDownload(pluginId) {
                     PluginDownloadState(
                         status = PluginDownloadStatus.ERROR,
@@ -236,6 +245,7 @@ class PluginManager(
                 }
                 return@launch
             }
+            val asset = resolved.asset
 
             val partFile = File(pluginsDir, "${spec.assetFileName}.part")
             var lastError: Throwable? = null
@@ -253,6 +263,17 @@ class PluginManager(
                     downloadToFile(route.wrapUrl(asset.downloadUrl), partFile, asset.size, pluginId, route.label)
                 }
                 if (attempt.isSuccess) {
+                    // Mandatory fail-closed SHA-256 verification before committing or invoking DexClassLoader
+                    when (Sha256Verifier.verifyFile(partFile, resolved.expectedSha256)) {
+                        is Sha256VerifyResult.Valid -> Unit
+                        Sha256VerifyResult.MissingChecksum,
+                        is Sha256VerifyResult.Mismatch,
+                        -> {
+                            partFile.delete()
+                            lastError = IllegalStateException("插件包 SHA-256 完整性校验失败，可能已被篡改，已拒绝加载")
+                            continue
+                        }
+                    }
                     val installRes = commitDexJar(spec, partFile)
                     if (installRes.isSuccess) {
                         updateDownload(pluginId) { PluginDownloadState() }
@@ -382,7 +403,7 @@ class PluginManager(
         }
     }
 
-    private suspend fun fetchPluginAsset(spec: PluginSpec): Result<PluginAssetDto> = withContext(Dispatchers.IO) {
+    private suspend fun fetchPluginAsset(spec: PluginSpec): Result<ResolvedPluginAsset> = withContext(Dispatchers.IO) {
         val urls = listOf(
             AppUpdateManager.GITHUB_LATEST_API,
             "https://gh-proxy.com/${AppUpdateManager.GITHUB_LATEST_API}",
@@ -415,10 +436,19 @@ class PluginManager(
                 } ?: dto.assets.firstOrNull {
                     it.name.contains(spec.id, ignoreCase = true) && it.name.endsWith(".dex.jar", ignoreCase = true)
                 }
-                return@withContext if (matched != null) {
-                    Result.success(matched)
+                if (matched == null) {
+                    return@withContext Result.failure(IllegalStateException("最新 Release 中未附带 ${spec.assetFileName}"))
+                }
+                val checksumsAsset = dto.assets.firstOrNull {
+                    it.name.equals(AppUpdateManager.CHECKSUMS_ASSET_NAME, ignoreCase = true)
+                }
+                val expectedSha = Sha256Verifier.normalizeSha256(matched.digest)
+                    ?: checksumsAsset?.downloadUrl?.let { fetchChecksumFromSumsUrl(it, matched.name) }
+                    ?: Sha256Verifier.extractSha256ForFile(dto.body, matched.name)
+                return@withContext if (expectedSha != null) {
+                    Result.success(ResolvedPluginAsset(asset = matched, expectedSha256 = expectedSha))
                 } else {
-                    Result.failure(IllegalStateException("最新 Release 中未附带 ${spec.assetFileName}"))
+                    Result.failure(IllegalStateException("官方 Release 缺少 ${matched.name} 的 SHA-256 校验码，为保障安全已拒绝在线安装"))
                 }
             } catch (t: Throwable) {
                 if (t is CancellationException) throw t
@@ -426,6 +456,31 @@ class PluginManager(
             }
         }
         Result.failure(lastError ?: IllegalStateException("网络连接超时"))
+    }
+
+    private fun fetchChecksumFromSumsUrl(sumsUrl: String, targetFileName: String): String? {
+        for (route in routes) {
+            val content = runCatching {
+                val conn = (URL(route.wrapUrl(sumsUrl)).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    instanceFollowRedirects = true
+                    connectTimeout = 8000
+                    readTimeout = 10000
+                    setRequestProperty("User-Agent", "Qingzhou-Android/${BuildConfig.VERSION_NAME}")
+                }
+                try {
+                    if (conn.responseCode !in 200..299) return@runCatching null
+                    conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                } finally {
+                    conn.disconnect()
+                }
+            }.getOrNull()
+            if (!content.isNullOrBlank()) {
+                val matched = Sha256Verifier.lookupChecksum(Sha256Verifier.parseSha256Sums(content), targetFileName)
+                if (matched != null) return matched
+            }
+        }
+        return null
     }
 
     private suspend fun downloadToFile(
