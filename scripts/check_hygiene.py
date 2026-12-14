@@ -211,6 +211,39 @@ def check_android_permissions(root: Path, cfg: dict, errors: list[str], check_me
         _verify_manifest_file(root / merged_rel, merged_rel, merged_allowed, errors)
 
 
+def check_doc_version_sync(root: Path, cfg: dict, errors: list[str]) -> None:
+    for rule in cfg.get("docVersionSync", []):
+        name = rule.get("name", "docVersionSync")
+        src_rel = rule.get("sourceFile", "")
+        src_pat = rule.get("sourcePattern", "")
+        tgt_rel = rule.get("targetFile", "")
+        tgt_tpl = rule.get("targetTemplate", "")
+        src_path = root / src_rel
+        tgt_path = root / tgt_rel
+        if not src_path.is_file():
+            errors.append(f"[DOC SYNC] {name}: source file not found: {src_rel}")
+            continue
+        if not tgt_path.is_file():
+            errors.append(f"[DOC SYNC] {name}: target file not found: {tgt_rel}")
+            continue
+        try:
+            src_text = src_path.read_text(encoding="utf-8")
+            tgt_text = tgt_path.read_text(encoding="utf-8")
+        except OSError as exc:
+            errors.append(f"[DOC SYNC] {name}: unreadable file ({exc})")
+            continue
+        match = re.search(src_pat, src_text)
+        if not match or match.lastindex is None or match.lastindex < 1:
+            errors.append(f"[DOC SYNC] {name}: version pattern did not match in {src_rel}")
+            continue
+        version = match.group(1)
+        expected = tgt_tpl.format(version=version)
+        if expected not in tgt_text:
+            errors.append(
+                f"[DOC SYNC] {name}: expected '{expected}' in {tgt_rel} (from {src_rel} version {version})"
+            )
+
+
 def check_artifact_budgets(root: Path, cfg: dict, errors: list[str]) -> None:
     for item in cfg.get("artifactBudgets", []):
         path = root / item["path"]
@@ -252,6 +285,7 @@ def main() -> int:
     check_file_lines(root, cfg, errors, warnings)
     check_forbidden_imports(root, cfg, errors)
     check_android_permissions(root, cfg, errors, check_merged=args.check_artifacts)
+    check_doc_version_sync(root, cfg, errors)
     if args.check_artifacts:
         check_artifact_budgets(root, cfg, errors)
 

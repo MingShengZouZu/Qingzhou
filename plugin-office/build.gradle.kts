@@ -12,6 +12,12 @@ android {
     minSdk = 26
   }
 
+  buildTypes {
+    debug {
+      enableUnitTestCoverage = true
+    }
+  }
+
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
