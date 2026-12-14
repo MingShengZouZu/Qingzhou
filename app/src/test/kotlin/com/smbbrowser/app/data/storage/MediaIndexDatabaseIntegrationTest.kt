@@ -13,7 +13,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.SQLiteMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], application = android.app.Application::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 class MediaIndexDatabaseIntegrationTest {
 

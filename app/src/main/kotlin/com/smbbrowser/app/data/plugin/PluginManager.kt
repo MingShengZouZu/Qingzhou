@@ -158,6 +158,7 @@ class PluginManager(
         _plugins.value = buildStates(currentDownloads)
     }
 
+    @Synchronized
     private fun recoverBackupIfNeeded(spec: PluginSpec) {
         val target = pluginFileFor(spec)
         val backup = File(pluginsDir, "${spec.assetFileName}.bak")

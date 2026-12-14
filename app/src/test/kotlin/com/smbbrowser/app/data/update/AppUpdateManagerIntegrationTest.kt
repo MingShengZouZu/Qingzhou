@@ -21,7 +21,7 @@ import java.io.File
 import java.net.InetSocketAddress
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], application = android.app.Application::class)
 class AppUpdateManagerIntegrationTest {
 
     private lateinit var context: Context
