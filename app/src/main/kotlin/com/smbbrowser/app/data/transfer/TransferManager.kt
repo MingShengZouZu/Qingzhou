@@ -1,12 +1,7 @@
 package com.smbbrowser.app.data.transfer
 
-import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
-import android.os.Build
-import android.os.Environment
-import android.provider.DocumentsContract
-import android.provider.MediaStore
 import android.provider.OpenableColumns
 import com.smbbrowser.app.data.model.SmbFileItem
 import com.smbbrowser.app.data.model.SmbServer
@@ -21,19 +16,25 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.FileOutputStream
-import java.io.OutputStream
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.coroutineContext
 
 class TransferManager(
     private val context: Context,
@@ -43,6 +44,8 @@ class TransferManager(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val activeJobs = ConcurrentHashMap<String, Job>()
     private val cancelCallbacks = ConcurrentHashMap<String, () -> Unit>()
+    private val resumeLocks = ConcurrentHashMap<String, Mutex>()
+    private val transferSemaphore = Semaphore(MAX_CONCURRENT_TRANSFERS)
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val json = Json {
         ignoreUnknownKeys = true
@@ -65,7 +68,9 @@ class TransferManager(
         )
         addTask(task)
         val job = scope.launch {
-            runDownload(task.id, server, item)
+            transferSemaphore.withPermit {
+                runDownload(task.id, server, item)
+            }
         }
         activeJobs[task.id] = job
         return task.id
@@ -90,7 +95,9 @@ class TransferManager(
         )
         addTask(task)
         val job = scope.launch {
-            val ok = runUpload(task.id, server, remoteDirPath, meta.name, localUri)
+            val ok = transferSemaphore.withPermit {
+                runUpload(task.id, server, remoteDirPath, meta.name, localUri)
+            }
             if (ok) onCompleted()
         }
         activeJobs[task.id] = job
@@ -103,13 +110,23 @@ class TransferManager(
         onProgress: ((downloadedBytes: Long, totalBytes: Long, speedBytesPerSec: Long) -> Unit)? = null,
     ): Result<File> = withContext(Dispatchers.IO) {
         val previewDir = File(context.cacheDir, "preview").apply { mkdirs() }
-        val keyHash = "${server.id}|${server.shareName}|${item.path}".hashCode().toUInt().toString(16)
-        val safeName = "${keyHash}_${item.name.replace(Regex("[\\\\/:*?\"<>|]"), "_")}"
+        // N05 fix: query live remote identity so equal-length overwrites never serve stale cached content
+        val liveIdentity = smbClient.statRemoteFile(server, item.path).getOrNull()
+        val effectiveSize = liveIdentity?.size?.takeIf { it >= 0L } ?: item.size
+        val effectiveMtime = liveIdentity?.lastModifiedMillis?.takeIf { it > 0L } ?: item.lastModifiedMillis
+        val safeName = TransferTaskListPolicy.buildVersionedPreviewFileName(
+            serverId = server.id,
+            host = server.host,
+            shareName = server.shareName,
+            remotePath = item.path,
+            size = effectiveSize,
+            lastModifiedMillis = effectiveMtime,
+            displayName = item.name,
+        )
         val outFile = File(previewDir, safeName)
 
-        // Reuse valid local cache immediately when size matches (avoids re-downloading)
-        if (outFile.isFile && item.size > 0L && outFile.length() == item.size) {
-            onProgress?.invoke(item.size, item.size, 0L)
+        if (outFile.isFile && effectiveSize > 0L && outFile.length() == effectiveSize) {
+            onProgress?.invoke(effectiveSize, effectiveSize, 0L)
             return@withContext Result.success(outFile)
         }
 
@@ -119,21 +136,30 @@ class TransferManager(
             serverName = server.name,
             remotePath = item.path,
             destinationLabel = "本地缓存预览",
-            totalBytes = item.size,
+            totalBytes = effectiveSize,
             status = TransferStatus.RUNNING,
             isTransientPreview = false,
         )
         addTask(task)
+        // A12 fix: bind preview download to cancelCallbacks & coroutine Job so cancel halts immediately
+        val cancelled = AtomicBoolean(false)
+        val callerJob = coroutineContext[Job]
+        cancelCallbacks[task.id] = {
+            cancelled.set(true)
+            callerJob?.cancel(CancellationException("已取消预览下载"))
+        }
+
         val startedAt = System.currentTimeMillis()
         var lastBytes = 0L
         var lastTs = startedAt
         var smoothedSpeed = 0L
+        val uniquePart = File(previewDir, "$safeName.${UUID.randomUUID().toString().take(8)}.part")
 
-        val result = runCatching {
-            val partFile = File(previewDir, "$safeName.part")
-            try {
-                FileOutputStream(partFile).use { fos ->
+        val result = try {
+            runCatching {
+                FileOutputStream(uniquePart).use { fos ->
                     smbClient.downloadToStream(server, item.path, fos) { transferred ->
+                        if (cancelled.get()) throw CancellationException("已取消预览下载")
                         val now = System.currentTimeMillis()
                         val dt = (now - lastTs).coerceAtLeast(1L)
                         if (dt >= SPEED_SAMPLE_MS || smoothedSpeed == 0L) {
@@ -146,7 +172,7 @@ class TransferManager(
                             lastBytes = transferred
                             lastTs = now
                         }
-                        onProgress?.invoke(transferred, item.size, smoothedSpeed)
+                        onProgress?.invoke(transferred, effectiveSize, smoothedSpeed)
                         updateTask(task.id) {
                             it.copy(
                                 bytesTransferred = transferred,
@@ -156,23 +182,44 @@ class TransferManager(
                         }
                     }.getOrThrow()
                 }
-                if (outFile.exists()) outFile.delete()
-                if (!partFile.renameTo(outFile)) {
-                    partFile.copyTo(outFile, overwrite = true)
-                    partFile.delete()
+                if (cancelled.get()) throw CancellationException("已取消预览下载")
+                check(effectiveSize < 0L || uniquePart.length() == effectiveSize) {
+                    "预览文件下载不完整（实际 ${uniquePart.length()} 字节，预期 $effectiveSize 字节）"
+                }
+                if (!uniquePart.renameTo(outFile)) {
+                    uniquePart.copyTo(outFile, overwrite = true)
+                    uniquePart.delete()
                 }
                 outFile
-            } catch (t: Throwable) {
-                partFile.delete()
-                throw t
+            }.onFailure {
+                uniquePart.delete()
             }
+        } finally {
+            cancelCallbacks.remove(task.id)
         }
 
+        val finalResult = if (cancelled.get() && result.isSuccess) {
+            Result.failure(CancellationException("已取消预览下载"))
+        } else {
+            result
+        }
+        finalizePreviewTask(task.id, finalResult, effectiveSize, startedAt, cancelled.get())
+        persistHistoryAsync()
+        finalResult
+    }
+
+    private fun finalizePreviewTask(
+        taskId: String,
+        finalResult: Result<File>,
+        effectiveSize: Long,
+        startedAt: Long,
+        wasCancelled: Boolean,
+    ) {
         val completedAt = System.currentTimeMillis()
         val elapsedMs = (completedAt - startedAt).coerceAtLeast(1L)
-        result.onSuccess {
-            updateTask(task.id) {
-                val finalBytes = if (it.totalBytes > 0) it.totalBytes else it.bytesTransferred
+        finalResult.onSuccess {
+            updateTask(taskId) {
+                val finalBytes = if (effectiveSize >= 0L) effectiveSize else it.bytesTransferred
                 it.copy(
                     bytesTransferred = finalBytes,
                     speedBytesPerSec = 0L,
@@ -182,18 +229,16 @@ class TransferManager(
                 )
             }
         }.onFailure { err ->
-            outFile.delete()
-            updateTask(task.id) {
+            val isCancel = wasCancelled || err is CancellationException
+            updateTask(taskId) {
                 it.copy(
                     speedBytesPerSec = 0L,
                     completedAt = completedAt,
-                    status = if (err is CancellationException) TransferStatus.CANCELLED else TransferStatus.FAILED,
-                    errorMessage = err.localizedMessage ?: "缓存下载失败",
+                    status = if (isCancel) TransferStatus.CANCELLED else TransferStatus.FAILED,
+                    errorMessage = if (isCancel) null else (err.localizedMessage ?: "缓存下载失败"),
                 )
             }
         }
-        persistHistoryAsync()
-        result
     }
 
     inner class ExternalTransferTracker internal constructor(
@@ -382,6 +427,15 @@ class TransferManager(
     }
 
     private suspend fun runDownload(taskId: String, server: SmbServer, item: SmbFileItem) {
+        // A16 fix: serialize resumable downloads for the same remote file to prevent concurrent .part clobbering
+        val lockKey = "${server.id}|${server.shareName}|${item.path}"
+        val mutex = resumeLocks.computeIfAbsent(lockKey) { Mutex() }
+        mutex.withLock {
+            runDownloadExclusive(taskId, server, item)
+        }
+    }
+
+    private suspend fun runDownloadExclusive(taskId: String, server: SmbServer, item: SmbFileItem) {
         val startedAt = System.currentTimeMillis()
         val prepared = prepareResumeDownload(server, item)
         val partFile = prepared.partFile
@@ -398,7 +452,7 @@ class TransferManager(
         var lastBytes = resumeOffset
         var lastTs = startedAt
         var smoothedSpeed = 0L
-        var createdMediaUri: Uri? = null
+        var destination: DownloadDestination? = null
 
         try {
             val downloadedBytes = FileOutputStream(partFile, resumeOffset > 0L).use { partOut ->
@@ -442,23 +496,16 @@ class TransferManager(
                 throw IllegalStateException(check.reason)
             }
 
-            // Finalize completed .part into MediaStore / SAF destination atomically
-            val (outStream, mediaUri) = openDownloadOutputStream(item.name)
-            createdMediaUri = mediaUri
-            outStream.use { dest ->
-                partFile.inputStream().use { src ->
-                    src.copyTo(dest, bufferSize = 256 * 1024)
-                }
-                dest.flush()
-            }
+            // N06 fix: unified atomic commit & rollback across SAF, MediaStore, and legacy File
+            val destHandle = DownloadDestinationFactory.open(
+                context = context,
+                customTreeUri = settingsRepository.settings.value.customDownloadTreeUri,
+                fileName = item.name,
+            )
+            destination = destHandle
+            copyPartToDestination(partFile, destHandle)
+            destination = null
             partFile.delete()
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && createdMediaUri != null) {
-                val doneValues = ContentValues().apply {
-                    put(MediaStore.Downloads.IS_PENDING, 0)
-                }
-                context.contentResolver.update(createdMediaUri, doneValues, null, null)
-            }
 
             val completedAt = System.currentTimeMillis()
             val elapsedMs = (completedAt - startedAt).coerceAtLeast(1L)
@@ -479,10 +526,7 @@ class TransferManager(
                 )
             }
         } catch (e: CancellationException) {
-            // Keep .part file on disk so next download of the same file resumes cleanly!
-            if (createdMediaUri != null) {
-                runCatching { context.contentResolver.delete(createdMediaUri, null, null) }
-            }
+            destination?.rollback()
             updateTask(taskId) {
                 it.copy(
                     status = TransferStatus.CANCELLED,
@@ -491,9 +535,7 @@ class TransferManager(
                 )
             }
         } catch (e: Throwable) {
-            if (createdMediaUri != null) {
-                runCatching { context.contentResolver.delete(createdMediaUri, null, null) }
-            }
+            destination?.rollback()
             updateTask(taskId) {
                 it.copy(
                     status = TransferStatus.FAILED,
@@ -592,57 +634,20 @@ class TransferManager(
         }
     }
 
-    private fun openDownloadOutputStream(fileName: String): Pair<OutputStream, Uri?> {
-        val customTreeStr = settingsRepository.settings.value.customDownloadTreeUri
-        if (!customTreeStr.isNullOrBlank()) {
-            val treeUri = Uri.parse(customTreeStr)
-            val parentDocId = DocumentsContract.getTreeDocumentId(treeUri)
-            val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocId)
-            val createdUri = DocumentsContract.createDocument(
-                context.contentResolver,
-                parentDocUri,
-                SmbPathUtils.guessMimeType(fileName),
-                fileName,
-            ) ?: throw IllegalStateException("无法在自定义下载目录创建文件，请重新授权下载目录")
-            val os = context.contentResolver.openOutputStream(createdUri)
-                ?: throw IllegalStateException("无法打开自定义目录输出流")
-            return os to null
-        }
-
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val values = ContentValues().apply {
-                put(MediaStore.Downloads.DISPLAY_NAME, fileName)
-                put(MediaStore.Downloads.MIME_TYPE, SmbPathUtils.guessMimeType(fileName))
-                put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/Qingzhou")
-                put(MediaStore.Downloads.IS_PENDING, 1)
+    private suspend fun copyPartToDestination(partFile: File, destHandle: DownloadDestination) {
+        destHandle.outputStream.use { dest ->
+            partFile.inputStream().use { src ->
+                val buf = ByteArray(256 * 1024)
+                while (true) {
+                    coroutineContext.ensureActive()
+                    val read = src.read(buf)
+                    if (read <= 0) break
+                    dest.write(buf, 0, read)
+                }
             }
-            val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: throw IllegalStateException("无法在系统下载目录创建文件")
-            val os = context.contentResolver.openOutputStream(uri)
-                ?: throw IllegalStateException("无法打开下载输出流")
-            os to uri
-        } else {
-            val dir = File(
-                context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir,
-                "Qingzhou",
-            ).apply { mkdirs() }
-            val outFile = uniqueFile(dir, fileName)
-            FileOutputStream(outFile) to null
+            dest.flush()
         }
-    }
-
-    private fun uniqueFile(dir: File, fileName: String): File {
-        var candidate = File(dir, fileName)
-        if (!candidate.exists()) return candidate
-        val base = fileName.substringBeforeLast('.', fileName)
-        val ext = fileName.substringAfterLast('.', "")
-        var idx = 1
-        while (candidate.exists()) {
-            val name = if (ext.isNotEmpty() && base != fileName) "$base ($idx).$ext" else "$fileName ($idx)"
-            candidate = File(dir, name)
-            idx++
-        }
-        return candidate
+        destHandle.commit()
     }
 
     private data class LocalFileMeta(val name: String, val size: Long)
@@ -666,12 +671,14 @@ class TransferManager(
     }
 
     private fun addTask(task: TransferTask) {
-        _tasks.update { current -> (listOf(task) + current).take(MAX_HISTORY_ITEMS + 20) }
+        _tasks.update { current ->
+            TransferTaskListPolicy.prependTask(current, task, MAX_HISTORY_ITEMS)
+        }
     }
 
     private fun updateTask(taskId: String, transform: (TransferTask) -> TransferTask) {
         _tasks.update { list ->
-            list.map { if (it.id == taskId) transform(it) else it }
+            list.map { if (it.id == taskId) TransferTaskListPolicy.applyUpdate(it, transform) else it }
         }
     }
 
@@ -699,6 +706,7 @@ class TransferManager(
         private const val PREFS_NAME = "qingzhou_transfer_history"
         private const val KEY_HISTORY = "history_v1"
         private const val MAX_HISTORY_ITEMS = 50
+        private const val MAX_CONCURRENT_TRANSFERS = 3
         private const val SPEED_SAMPLE_MS = 320L
     }
 }

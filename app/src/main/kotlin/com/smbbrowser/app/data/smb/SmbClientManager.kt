@@ -19,6 +19,7 @@ import com.rapid7.client.dcerpc.transport.SMBTransportFactories
 import com.smbbrowser.app.data.model.SmbFileItem
 import com.smbbrowser.app.data.model.SmbServer
 import com.smbbrowser.app.data.transfer.RemoteFileIdentity
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -30,6 +31,7 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.util.EnumSet
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.coroutineContext
 
@@ -195,32 +197,48 @@ class SmbClientManager {
         .withSecurityProvider(BCSecurityProvider())
         .build()
 
-    @Volatile
-    private var client = SMBClient(config)
+    // A10 fix: isolate SMBClient per endpoint (host:port) so one failing NAS never disrupts another
+    private val hostClients = ConcurrentHashMap<String, SMBClient>()
 
-    private fun resetClient() {
-        val old = client
-        client = SMBClient(config)
-        runCatching { old.close() }
+    private fun endpointKey(host: String, port: Int): String = "${host.lowercase()}:$port"
+
+    private fun clientFor(host: String, port: Int): SMBClient =
+        hostClients.computeIfAbsent(endpointKey(host, port)) { SMBClient(config) }
+
+    private fun resetClientFor(host: String, port: Int) {
+        // Replace entry for future connections without forcibly closing in-flight handles on other hosts
+        hostClients[endpointKey(host, port)] = SMBClient(config)
     }
 
-    private fun <T> executeWithReconnect(maxAttempts: Int = 2, block: () -> T): T {
+    private fun <T> executeWithReconnect(
+        host: String,
+        port: Int,
+        maxAttempts: Int = 2,
+        block: (SMBClient) -> T,
+    ): T {
         var attempt = 0
         var lastError: Throwable? = null
         while (attempt < maxAttempts) {
             try {
-                return block()
+                return block(clientFor(host, port))
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Throwable) {
                 lastError = e
                 attempt++
                 if (attempt >= maxAttempts || !SmbAuthHelper.isTransientTransportError(e)) {
                     throw e
                 }
-                resetClient()
+                resetClientFor(host, port)
                 runCatching { Thread.sleep(220L) }
             }
         }
-        throw lastError ?: IllegalStateException("连接失败")
+        error(lastError?.message ?: "连接失败")
+    }
+
+    private fun rethrowFriendly(e: Throwable): Nothing {
+        val mapped = if (e is CancellationException) e else IllegalStateException(SmbAuthHelper.friendlyErrorMessage(e), e)
+        throw mapped
     }
 
     private fun authenticateWithFallback(connection: Connection, server: SmbServer): Session {
@@ -254,12 +272,11 @@ class SmbClientManager {
         require(cleanShare.isNotEmpty()) { "共享目录名不能为空" }
 
         try {
-            return executeWithReconnect(maxAttempts = maxAttempts) {
-                client.connect(cleanHost, server.port).use { connection ->
+            return executeWithReconnect(cleanHost, server.port, maxAttempts = maxAttempts) { endpointClient ->
+                endpointClient.connect(cleanHost, server.port).use { connection ->
                     authenticateWithFallback(connection, server).use { session ->
                         val rawShare = session.connectShare(cleanShare)
-                        val diskShare = rawShare as? DiskShare
-                            ?: throw IllegalStateException("共享 \"$cleanShare\" 不是磁盘共享")
+                        val diskShare = requireNotNull(rawShare as? DiskShare) { "共享 \"$cleanShare\" 不是磁盘共享" }
                         diskShare.use { share ->
                             block(share)
                         }
@@ -267,7 +284,7 @@ class SmbClientManager {
                 }
             }
         } catch (e: Throwable) {
-            throw IllegalStateException(SmbAuthHelper.friendlyErrorMessage(e), e)
+            rethrowFriendly(e)
         }
     }
 
@@ -299,15 +316,15 @@ class SmbClientManager {
             val cleanHost = server.host.trim()
             require(cleanHost.isNotEmpty()) { "主机地址不能为空" }
             try {
-                executeWithReconnect {
-                    client.connect(cleanHost, server.port).use { connection ->
+                executeWithReconnect(cleanHost, server.port) { endpointClient ->
+                    endpointClient.connect(cleanHost, server.port).use { connection ->
                         authenticateWithFallback(connection, server).use { session ->
                             enumerateSharesOnSession(session)
                         }
                     }
                 }
             } catch (e: Throwable) {
-                throw IllegalStateException(SmbAuthHelper.friendlyErrorMessage(e), e)
+                rethrowFriendly(e)
             }
         }
     }
@@ -319,7 +336,7 @@ class SmbClientManager {
             require(cleanHost.isNotEmpty()) { "请输入服务器 IP 或主机名" }
 
             try {
-                client.connect(cleanHost, server.port).use { connection ->
+                clientFor(cleanHost, server.port).connect(cleanHost, server.port).use { connection ->
                     val dialect = connection.negotiatedProtocol.dialect.name
                     authenticateWithFallback(connection, server).use { session ->
                         if (cleanShare.isEmpty()) {
@@ -417,7 +434,7 @@ class SmbClientManager {
     fun openSeekableFile(server: SmbServer, remotePath: String): SmbSeekableHandle {
         val cleanHost = server.host.trim()
         val cleanShare = server.shareName.trim().trim('/', '\\')
-        val connection = client.connect(cleanHost, server.port)
+        val connection = clientFor(cleanHost, server.port).connect(cleanHost, server.port)
         try {
             val session = authenticateWithFallback(connection, server)
             try {
