@@ -158,10 +158,31 @@ class PluginManager(
         _plugins.value = buildStates(currentDownloads)
     }
 
+    private fun recoverBackupIfNeeded(spec: PluginSpec) {
+        val target = pluginFileFor(spec)
+        val backup = File(pluginsDir, "${spec.assetFileName}.bak")
+        if (target.isFile && target.length() > 0L) return
+        if (!backup.isFile || backup.length() <= 0L) return
+        val verified = PluginSignatureVerifier.verifyPluginJar(
+            file = backup,
+            requireSignature = requireOfficialSignature,
+        )
+        if (verified is PluginVerifyResult.Verified) {
+            backup.setWritable(true)
+            if (!backup.renameTo(target)) {
+                backup.copyTo(target, overwrite = true)
+                backup.delete()
+            }
+            target.setReadOnly()
+            target.setWritable(false, false)
+        }
+    }
+
     private fun buildStates(
         currentDownloads: Map<String, PluginDownloadState>,
     ): List<PluginItemState> {
         return catalog.map { spec ->
+            recoverBackupIfNeeded(spec)
             val file = pluginFileFor(spec)
             val version = if (file.isFile && file.length() > 0L) {
                 probeVersion(spec, file)

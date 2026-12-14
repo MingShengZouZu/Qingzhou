@@ -581,7 +581,7 @@ fun SmbBrowserApp(
                                 onSaveServer = { saved -> serverRepository.upsert(saved) },
                                 onTestConnection = { candidate -> smbClient.testConnection(candidate) },
                                 onDeleteServer = {
-                                    serverRepository.delete(it.id)
+                                    mediaPrewarmIndexer.cancelServer(it.id); serverRepository.delete(it.id)
                                     favoritesRepository.removeByServer(it.id)
                                     recentFilesRepository.removeByServer(it.id)
                                 },

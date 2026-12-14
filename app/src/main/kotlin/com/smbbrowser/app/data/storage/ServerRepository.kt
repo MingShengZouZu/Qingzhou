@@ -54,23 +54,31 @@ class ServerRepository(context: Context) {
     }
 
     private fun persistEncryptedOnly(list: List<SmbServer>) {
+        // A05/A06 fix: build next cipher map & encoded JSON in a copy before mutating state or disk
         val validIds = list.map { it.id }.toSet()
-        preservedCiphertexts.keys.retainAll(validIds)
+        val nextPreserved = preservedCiphertexts.filterKeys { it in validIds }.toMutableMap()
 
         val encrypted = list.map { server ->
             val pwd = server.password
             val storedPassword = when {
+                server.isGuest -> {
+                    // Explicit guest mode clears any previously preserved ciphertext
+                    nextPreserved.remove(server.id)
+                    ""
+                }
                 pwd.isNotEmpty() -> {
-                    preservedCiphertexts.remove(server.id)
+                    nextPreserved.remove(server.id)
                     CredentialCipher.encrypt(pwd)
                 }
-                preservedCiphertexts.containsKey(server.id) -> preservedCiphertexts.getValue(server.id)
+                nextPreserved.containsKey(server.id) -> nextPreserved.getValue(server.id)
                 else -> ""
             }
             server.copy(password = storedPassword)
         }
         val encoded = json.encodeToString(encrypted)
-        prefs.edit().putString(KEY_SERVERS_JSON, encoded).apply()
+        check(prefs.edit().putString(KEY_SERVERS_JSON, encoded).commit()) { "服务器配置持久化失败" }
+        preservedCiphertexts.clear()
+        preservedCiphertexts.putAll(nextPreserved)
     }
 
     private fun persist(list: List<SmbServer>) {

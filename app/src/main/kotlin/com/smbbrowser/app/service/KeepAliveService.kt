@@ -52,7 +52,7 @@ class KeepAliveService : Service() {
             }
             ACTION_STOP_AUDIO -> {
                 AudioPlaybackManager.stop()
-                if (!keepAliveEnabled && activeTransfers <= 0) {
+                if (activeTransfers <= 0) {
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                 }
@@ -65,12 +65,22 @@ class KeepAliveService : Service() {
             }
         }
 
+        // A13 fix: stop immediately if neither audio playback nor active transfer is running
+        val hasAudio = currentTrackTitle != null
+        val hasTransfers = activeTransfers > 0
+        if (!hasAudio && !hasTransfers) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
         val notification = buildNotification(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val type = if (currentTrackTitle != null) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK or ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-            } else {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            val type = when {
+                hasAudio && hasTransfers ->
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK or ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+                hasAudio -> ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                else -> ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
             }
             runCatching {
                 startForeground(NOTIFICATION_ID, notification, type)
@@ -80,7 +90,13 @@ class KeepAliveService : Service() {
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
-        return START_STICKY
+        return START_NOT_STICKY
+    }
+
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        // Android 15+ dataSync FGS timeout compliance: stop gracefully before system throws RemoteServiceException
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf(startId)
     }
 
     private fun ensureChannel() {
@@ -185,7 +201,8 @@ class KeepAliveService : Service() {
 
         private fun sync(context: Context) {
             val ctx = context.applicationContext
-            val shouldRun = currentTrackTitle != null || activeTransfers > 0 || keepAliveEnabled
+            // A13 fix: only run FGS when audio playback or active transfers actually exist
+            val shouldRun = currentTrackTitle != null || activeTransfers > 0
             if (shouldRun) {
                 val intent = Intent(ctx, KeepAliveService::class.java).apply { action = ACTION_UPDATE }
                 runCatching { ContextCompat.startForegroundService(ctx, intent) }

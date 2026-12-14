@@ -341,6 +341,12 @@ class AppUpdateManager(
                 }
                 return@launch
             }
+            // N09 fix: persist resolvedSha back into state.release so launchInstall() re-verification sees it
+            if (release.expectedSha256 != resolvedSha) {
+                _state.update { st ->
+                    st.copy(release = st.release?.copy(expectedSha256 = resolvedSha))
+                }
+            }
 
             // Try starting from safeRouteIdx, automatically falling back through remaining routes
             val orderedIndices = (0 until downloadRoutes.size).map { (safeRouteIdx + it) % downloadRoutes.size }
