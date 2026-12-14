@@ -1,6 +1,7 @@
 package com.smbbrowser.app.ui.home
 
 import androidx.activity.compose.BackHandler
+import com.smbbrowser.app.ui.common.LocalReduceMotion
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -668,16 +669,22 @@ fun HomeScreen(
                                     border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    val pulse = rememberInfiniteTransition(label = "prewarm_dot_pulse")
-                                    val dotAlpha by pulse.animateFloat(
-                                        initialValue = 0.30f,
-                                        targetValue = 1.0f,
-                                        animationSpec = infiniteRepeatable(
-                                            animation = tween(720),
-                                            repeatMode = RepeatMode.Reverse,
-                                        ),
-                                        label = "prewarm_dot_alpha",
-                                    )
+                                    val reduceMotion = LocalReduceMotion.current
+                                    val dotAlpha = if (reduceMotion) {
+                                        0.85f
+                                    } else {
+                                        val pulse = rememberInfiniteTransition(label = "prewarm_dot_pulse")
+                                        val animated by pulse.animateFloat(
+                                            initialValue = 0.30f,
+                                            targetValue = 1.0f,
+                                            animationSpec = infiniteRepeatable(
+                                                animation = tween(720),
+                                                repeatMode = RepeatMode.Reverse,
+                                            ),
+                                            label = "prewarm_dot_alpha",
+                                        )
+                                        animated
+                                    }
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()

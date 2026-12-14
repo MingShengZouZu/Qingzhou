@@ -37,23 +37,25 @@ TEXT_EXTENSIONS = {
 def git_tracked_files(root: Path, errors: list[str]) -> list[str]:
     try:
         result = subprocess.run(
-            ["git", "ls-files"],
+            ["git", "ls-files", "-z"],
             cwd=root,
             capture_output=True,
-            text=True,
-            encoding="utf-8",
             check=False,
         )
     except OSError as exc:
-        errors.append(f"[GIT FAIL-CLOSED] Failed to execute 'git ls-files': {exc}")
+        errors.append(f"[GIT FAIL-CLOSED] Failed to execute 'git ls-files -z': {exc}")
         return []
     if result.returncode != 0:
-        detail = (result.stderr or result.stdout).strip()
-        errors.append(f"[GIT FAIL-CLOSED] 'git ls-files' exited with code {result.returncode}: {detail}")
+        detail = (result.stderr or result.stdout).decode("utf-8", errors="replace").strip()
+        errors.append(f"[GIT FAIL-CLOSED] 'git ls-files -z' exited with code {result.returncode}: {detail}")
         return []
-    tracked = [line.strip().replace("\\", "/") for line in result.stdout.splitlines() if line.strip()]
+    tracked = [
+        entry.decode("utf-8", errors="surrogateescape").replace("\\", "/")
+        for entry in result.stdout.split(b"\x00")
+        if entry
+    ]
     if not tracked:
-        errors.append("[GIT FAIL-CLOSED] 'git ls-files' returned 0 tracked files; refusing to skip checks.")
+        errors.append("[GIT FAIL-CLOSED] 'git ls-files -z' returned 0 tracked files; refusing to skip checks.")
     return tracked
 
 
@@ -93,7 +95,8 @@ def check_secrets(root: Path, tracked: list[str], cfg: dict, errors: list[str]) 
             continue
         try:
             content = full.read_text(encoding="utf-8", errors="ignore")
-        except OSError:
+        except OSError as exc:
+            errors.append(f"[READ FAIL-CLOSED] Could not read tracked file for secret scan: {rel} ({exc})")
             continue
         for rule_name, regex in compiled:
             match = regex.search(content)
@@ -119,7 +122,8 @@ def check_file_lines(root: Path, cfg: dict, errors: list[str], warnings: list[st
             rel = path.relative_to(root).as_posix()
             try:
                 count = sum(1 for _ in path.open("r", encoding="utf-8", errors="ignore"))
-            except OSError:
+            except OSError as exc:
+                errors.append(f"[READ FAIL-CLOSED] Could not count lines for source file: {rel} ({exc})")
                 continue
 
             if rel in baseline:
@@ -165,7 +169,8 @@ def check_forbidden_imports(root: Path, cfg: dict, errors: list[str]) -> None:
                 continue
             try:
                 content = path.read_text(encoding="utf-8", errors="ignore")
-            except OSError:
+            except OSError as exc:
+                errors.append(f"[READ FAIL-CLOSED] Could not read file for arch boundary check: {rel} ({exc})")
                 continue
             match = regex.search(content)
             if match:
@@ -180,10 +185,12 @@ def _verify_manifest_file(manifest: Path, rel_label: str, allowed: set[str], err
     tree = ET.parse(manifest)
     android_ns = "{http://schemas.android.com/apk/res/android}name"
     found = set()
-    for elem in tree.getroot().findall("uses-permission"):
-        perm = elem.attrib.get(android_ns)
-        if perm:
-            found.add(perm)
+    root_elem = tree.getroot()
+    for tag in ("uses-permission", "uses-permission-sdk-23"):
+        for elem in root_elem.findall(tag):
+            perm = elem.attrib.get(android_ns)
+            if perm:
+                found.add(perm)
     for extra in sorted(found - allowed):
         errors.append(
             f"[PERMISSION] Unapproved Android permission '{extra}' in {rel_label}. "

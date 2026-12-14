@@ -46,7 +46,7 @@ jobs:
           java-version: "17"
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
 
       - name: Run Detekt
         run: chmod +x gradlew && ./gradlew detekt --no-configuration-cache --console=plain
@@ -65,7 +65,7 @@ jobs:
           java-version: "17"
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
 
       - name: Run all JVM unit tests
         run: chmod +x gradlew && ./gradlew :app:testDebugUnitTest :plugin-office:testDebugUnitTest :plugin-archive:testDebugUnitTest --no-configuration-cache --console=plain
@@ -95,7 +95,7 @@ jobs:
           java-version: "17"
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
 
       - name: Assemble Release APK & DEX Plugins (with R8 + LintVital)
         run: chmod +x gradlew && ./gradlew :app:assembleRelease :plugin-office:buildDexPlugin :plugin-archive:buildDexPlugin --no-configuration-cache --console=plain
