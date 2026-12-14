@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""
+Cross-project Engineering Hygiene & Guardrails Checker (Zero External Dependencies).
+
+Reads `.hygiene.json` at repository root and enforces:
+  1. Forbidden tracked files (keystores, secrets, binaries, local configs)
+  2. Max tracked file size guard
+  3. Secret / privacy pattern scan across tracked text files
+  4. Source file line-count budget with ratchet baseline (old files cannot grow)
+  5. Optional AndroidManifest permission allowlist
+  6. Optional built artifact size budget (--check-artifacts)
+
+Usage:
+  python scripts/check_hygiene.py
+  python scripts/check_hygiene.py --check-artifacts
+"""
+
+from __future__ import annotations
+
+import argparse
+import fnmatch
+import json
+import os
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+TEXT_EXTENSIONS = {
+    ".kt", ".kts", ".java", ".py", ".md", ".txt", ".json", ".yml", ".yaml",
+    ".xml", ".toml", ".properties", ".gradle", ".pro", ".sh", ".ps1", ".ts",
+    ".tsx", ".js", ".jsx", ".css", ".html", ".sql", ".c", ".cpp", ".h", ".rs", ".go",
+}
+
+
+def git_tracked_files(root: Path) -> list[str]:
+    result = subprocess.run(
+        ["git", "ls-files"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    if result.returncode != 0:
+        return []
+    return [line.strip().replace("\\", "/") for line in result.stdout.splitlines() if line.strip()]
+
+
+def check_forbidden_and_size(root: Path, tracked: list[str], cfg: dict, errors: list[str]) -> None:
+    forbidden = cfg.get("forbiddenTrackedPatterns", [])
+    max_kb = cfg.get("maxTrackedFileSizeKB", 2048)
+
+    for rel in tracked:
+        name = Path(rel).name
+        for pat in forbidden:
+            if fnmatch.fnmatch(rel, pat) or fnmatch.fnmatch(name, pat):
+                errors.append(f"[FORBIDDEN FILE] Tracked file matches forbidden pattern '{pat}': {rel}")
+        full = root / rel
+        if full.is_file():
+            size_kb = full.stat().st_size / 1024.0
+            if size_kb > max_kb:
+                errors.append(f"[LARGE FILE] {rel} is {size_kb:.1f} KB (limit: {max_kb} KB)")
+
+
+def check_secrets(root: Path, tracked: list[str], cfg: dict, errors: list[str]) -> None:
+    excludes = set(cfg.get("secretScanExclude", []))
+    compiled = [
+        (item["name"], re.compile(item["pattern"]))
+        for item in cfg.get("secretRegexes", [])
+    ]
+    if not compiled:
+        return
+
+    for rel in tracked:
+        if rel in excludes:
+            continue
+        ext = Path(rel).suffix.lower()
+        if ext not in TEXT_EXTENSIONS:
+            continue
+        full = root / rel
+        if not full.is_file():
+            continue
+        try:
+            content = full.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        for rule_name, regex in compiled:
+            match = regex.search(content)
+            if match:
+                line_no = content[: match.start()].count("\n") + 1
+                errors.append(f"[SECRET/PRIVACY] {rule_name} matched in {rel}:{line_no}")
+
+
+def check_file_lines(root: Path, cfg: dict, errors: list[str], warnings: list[str]) -> None:
+    line_cfg = cfg.get("fileLines", {})
+    warn_limit = int(line_cfg.get("warn", 800))
+    max_limit = int(line_cfg.get("max", 1200))
+    baseline = line_cfg.get("baseline", {})
+    exts = set(cfg.get("sourceExtensions", [".kt"]))
+
+    for src_dir in cfg.get("sourceDirs", []):
+        base = root / src_dir
+        if not base.exists():
+            continue
+        for path in base.rglob("*"):
+            if not path.is_file() or path.suffix not in exts:
+                continue
+            rel = path.relative_to(root).as_posix()
+            try:
+                count = sum(1 for _ in path.open("r", encoding="utf-8", errors="ignore"))
+            except OSError:
+                continue
+
+            if rel in baseline:
+                allowed = int(baseline[rel])
+                if count > allowed:
+                    errors.append(
+                        f"[LINE RATCHET] Frozen large file grew: {rel} has {count} lines "
+                        f"(frozen baseline: {allowed}). Refactor instead of adding lines."
+                    )
+                elif count < allowed:
+                    warnings.append(
+                        f"[LINE IMPROVED] {rel} shrank to {count} lines (baseline {allowed}); "
+                        f"consider lowering baseline in .hygiene.json."
+                    )
+            elif count > max_limit:
+                errors.append(
+                    f"[FILE TOO LONG] {rel} has {count} lines (max allowed: {max_limit}). "
+                    f"Split into cohesive smaller files."
+                )
+            elif count > warn_limit:
+                warnings.append(
+                    f"[LINE WARN] {rel} has {count} lines (warning threshold: {warn_limit})."
+                )
+
+
+def check_android_permissions(root: Path, cfg: dict, errors: list[str]) -> None:
+    perm_cfg = cfg.get("androidManifestPermissions")
+    if not perm_cfg:
+        return
+    manifest = root / perm_cfg["manifestPath"]
+    if not manifest.is_file():
+        errors.append(f"[MANIFEST] AndroidManifest.xml not found at {perm_cfg['manifestPath']}")
+        return
+
+    allowed = set(perm_cfg.get("allowed", []))
+    tree = ET.parse(manifest)
+    android_ns = "{http://schemas.android.com/apk/res/android}name"
+    found = set()
+    for elem in tree.getroot().findall("uses-permission"):
+        perm = elem.attrib.get(android_ns)
+        if perm:
+            found.add(perm)
+    for extra in sorted(found - allowed):
+        errors.append(
+            f"[PERMISSION] Unapproved Android permission '{extra}' in {perm_cfg['manifestPath']}. "
+            f"Requires explicit review & .hygiene.json allowlist update."
+        )
+
+
+def check_artifact_budgets(root: Path, cfg: dict, errors: list[str]) -> None:
+    for item in cfg.get("artifactBudgets", []):
+        path = root / item["path"]
+        max_mb = float(item["maxSizeMB"])
+        if not path.is_file():
+            errors.append(f"[ARTIFACT MISSING] {item['name']} not found at {item['path']}")
+            continue
+        size_mb = path.stat().st_size / (1024.0 * 1024.0)
+        if size_mb > max_mb:
+            errors.append(
+                f"[SIZE BUDGET] {item['name']} is {size_mb:.2f} MB (budget: <= {max_mb:.2f} MB)"
+            )
+        else:
+            print(f"  [OK] {item['name']}: {size_mb:.2f} MB / {max_mb:.2f} MB budget")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Run repository engineering hygiene checks.")
+    parser.add_argument("--config", default=".hygiene.json", help="Path to hygiene JSON config")
+    parser.add_argument("--check-artifacts", action="store_true", help="Verify built artifact size budgets")
+    args = parser.parse_args()
+
+    root = Path(__file__).resolve().parent.parent
+    cfg_path = root / args.config
+    if not cfg_path.is_file():
+        print(f"ERROR: Config file not found: {cfg_path}", file=sys.stderr)
+        return 2
+
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    project = cfg.get("projectName", root.name)
+    print(f"=== Engineering Hygiene Check: {project} ===")
+
+    errors: list[str] = []
+    warnings: list[str] = []
+    tracked = git_tracked_files(root)
+
+    check_forbidden_and_size(root, tracked, cfg, errors)
+    check_secrets(root, tracked, cfg, errors)
+    check_file_lines(root, cfg, errors, warnings)
+    check_android_permissions(root, cfg, errors)
+    if args.check_artifacts:
+        check_artifact_budgets(root, cfg, errors)
+
+    if warnings:
+        print(f"\nWarnings ({len(warnings)}):")
+        for w in warnings:
+            print(f"  WARN: {w}")
+
+    if errors:
+        print(f"\nFAILED with {len(errors)} error(s):", file=sys.stderr)
+        for e in errors:
+            print(f"  FAIL: {e}", file=sys.stderr)
+        return 1
+
+    print("\nALL HYGIENE CHECKS PASSED.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

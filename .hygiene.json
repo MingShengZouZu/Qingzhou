@@ -1,0 +1,84 @@
+{
+  "projectName": "Qingzhou",
+  "sourceDirs": [
+    "app/src/main/kotlin",
+    "plugin-sdk/src/main/kotlin",
+    "plugin-office/src/main/kotlin",
+    "plugin-archive/src/main/kotlin"
+  ],
+  "sourceExtensions": [".kt", ".java"],
+  "maxTrackedFileSizeKB": 2048,
+  "forbiddenTrackedPatterns": [
+    "*.jks",
+    "*.keystore",
+    "keystore.properties",
+    "local.properties",
+    "*.apk",
+    "*.aab",
+    "*.pem",
+    "*.p12",
+    "*.env",
+    "AGENTS.md"
+  ],
+  "secretRegexes": [
+    {
+      "name": "Private Key Block",
+      "pattern": "-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"
+    },
+    {
+      "name": "GitHub Personal Access Token",
+      "pattern": "ghp_[A-Za-z0-9]{30,}"
+    },
+    {
+      "name": "GitHub Fine-Grained Token",
+      "pattern": "github_pat_[A-Za-z0-9_]{30,}"
+    },
+    {
+      "name": "Hardcoded Windows User Path",
+      "pattern": "[A-Za-z]:\\\\\\\\Users\\\\\\\\[A-Za-z0-9._-]+"
+    }
+  ],
+  "secretScanExclude": [
+    ".hygiene.json",
+    "scripts/check_hygiene.py",
+    "docs/ENGINEERING.md"
+  ],
+  "fileLines": {
+    "warn": 800,
+    "max": 1200,
+    "baseline": {
+      "app/src/main/kotlin/com/smbbrowser/app/SmbBrowserApp.kt": 1362,
+      "plugin-office/src/main/kotlin/com/smbbrowser/plugin/office/OfficeDocumentParser.kt": 1255
+    }
+  },
+  "androidManifestPermissions": {
+    "manifestPath": "app/src/main/AndroidManifest.xml",
+    "allowed": [
+      "android.permission.INTERNET",
+      "android.permission.ACCESS_NETWORK_STATE",
+      "android.permission.ACCESS_WIFI_STATE",
+      "android.permission.FOREGROUND_SERVICE",
+      "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+      "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+      "android.permission.POST_NOTIFICATIONS",
+      "android.permission.REQUEST_INSTALL_PACKAGES"
+    ]
+  },
+  "artifactBudgets": [
+    {
+      "name": "Qingzhou Release APK",
+      "path": "app/build/outputs/apk/release/app-release.apk",
+      "maxSizeMB": 8.0
+    },
+    {
+      "name": "Office Plugin DEX",
+      "path": "plugin-office/build/outputs/plugin/Qingzhou-plugin-office.dex.jar",
+      "maxSizeMB": 0.5
+    },
+    {
+      "name": "Archive Plugin DEX",
+      "path": "plugin-archive/build/outputs/plugin/Qingzhou-plugin-archive.dex.jar",
+      "maxSizeMB": 2.0
+    }
+  ]
+}
