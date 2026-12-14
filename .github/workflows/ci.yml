@@ -67,8 +67,20 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v5
 
-      - name: Run all JVM unit tests
-        run: chmod +x gradlew && ./gradlew :app:testDebugUnitTest :plugin-office:testDebugUnitTest :plugin-archive:testDebugUnitTest --no-configuration-cache --console=plain
+      - name: Run all JVM unit tests with JaCoCo coverage
+        run: chmod +x gradlew && ./gradlew :app:createDebugUnitTestCoverageReport :plugin-office:createDebugUnitTestCoverageReport :plugin-archive:createDebugUnitTestCoverageReport --no-configuration-cache --console=plain
+
+      - name: Publish coverage summary
+        run: python3 scripts/coverage_summary.py --github-summary
+
+      - name: Upload coverage reports
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-coverage
+          path: |
+            app/build/reports/coverage/test/debug/
+            plugin-office/build/reports/coverage/test/debug/
+            plugin-archive/build/reports/coverage/test/debug/
 
       - name: Upload test reports on failure
         if: failure()

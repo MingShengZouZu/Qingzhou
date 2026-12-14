@@ -77,6 +77,15 @@
       "com.smbbrowser.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
     ]
   },
+  "docVersionSync": [
+    {
+      "name": "README Release APK Version",
+      "sourceFile": "app/build.gradle.kts",
+      "sourcePattern": "versionName\\s*=\\s*\"([0-9]+\\.[0-9]+\\.[0-9]+)\"",
+      "targetFile": "README.md",
+      "targetTemplate": "Qingzhou-v{version}.apk"
+    }
+  ],
   "artifactBudgets": [
     {
       "name": "Qingzhou Release APK",
