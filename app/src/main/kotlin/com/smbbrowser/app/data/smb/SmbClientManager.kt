@@ -29,10 +29,8 @@ import java.io.Closeable
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.EnumSet
-import java.util.concurrent.ArrayBlockingQueue
+import java.util.UUID
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.coroutineContext
 
 data class SmbShareEntry(
@@ -245,14 +243,18 @@ class SmbClientManager {
         throw lastError ?: IllegalStateException("认证失败")
     }
 
-    private fun <T> withDiskShare(server: SmbServer, block: (DiskShare) -> T): T {
+    private fun <T> withDiskShare(
+        server: SmbServer,
+        maxAttempts: Int = 2,
+        block: (DiskShare) -> T,
+    ): T {
         val cleanHost = server.host.trim()
         val cleanShare = server.shareName.trim().trim('/', '\\')
         require(cleanHost.isNotEmpty()) { "主机地址不能为空" }
         require(cleanShare.isNotEmpty()) { "共享目录名不能为空" }
 
         try {
-            return executeWithReconnect {
+            return executeWithReconnect(maxAttempts = maxAttempts) {
                 client.connect(cleanHost, server.port).use { connection ->
                     authenticateWithFallback(connection, server).use { session ->
                         val rawShare = session.connectShare(cleanShare)
@@ -550,6 +552,7 @@ class SmbClientManager {
         item: SmbFileItem,
         targetServer: SmbServer,
         targetDirPath: String,
+        deleteVerifiedSource: Boolean = false,
         onProgress: (bytesCopied: Long) -> Unit = {},
     ): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
@@ -568,9 +571,25 @@ class SmbClientManager {
             }
 
             if (item.isDirectory) {
-                copyDirectoryRecursive(sourceServer, srcNorm, targetServer, dstNorm, ctx, onProgress)
+                copyDirectoryRecursive(
+                    sourceServer = sourceServer,
+                    srcDirPath = srcNorm,
+                    targetServer = targetServer,
+                    dstDirPath = dstNorm,
+                    deleteVerifiedSource = deleteVerifiedSource,
+                    ctx = ctx,
+                    onProgress = onProgress,
+                )
             } else {
-                copySingleFile(sourceServer, srcNorm, targetServer, dstNorm, ctx, onProgress)
+                copySingleFile(
+                    sourceServer = sourceServer,
+                    srcPath = srcNorm,
+                    targetServer = targetServer,
+                    dstPath = dstNorm,
+                    deleteVerifiedSource = deleteVerifiedSource,
+                    ctx = ctx,
+                    onProgress = onProgress,
+                )
             }
         }
     }
@@ -580,6 +599,7 @@ class SmbClientManager {
         srcDirPath: String,
         targetServer: SmbServer,
         dstDirPath: String,
+        deleteVerifiedSource: Boolean,
         ctx: kotlin.coroutines.CoroutineContext,
         onProgress: (bytesCopied: Long) -> Unit,
     ) {
@@ -594,9 +614,33 @@ class SmbClientManager {
             ctx.ensureActive()
             val childDst = SmbPathUtils.join(dstDirPath, child.name)
             if (child.isDirectory) {
-                copyDirectoryRecursive(sourceServer, child.path, targetServer, childDst, ctx, onProgress)
+                copyDirectoryRecursive(
+                    sourceServer = sourceServer,
+                    srcDirPath = child.path,
+                    targetServer = targetServer,
+                    dstDirPath = childDst,
+                    deleteVerifiedSource = deleteVerifiedSource,
+                    ctx = ctx,
+                    onProgress = onProgress,
+                )
             } else {
-                copySingleFile(sourceServer, child.path, targetServer, childDst, ctx, onProgress)
+                copySingleFile(
+                    sourceServer = sourceServer,
+                    srcPath = child.path,
+                    targetServer = targetServer,
+                    dstPath = childDst,
+                    deleteVerifiedSource = deleteVerifiedSource,
+                    ctx = ctx,
+                    onProgress = onProgress,
+                )
+            }
+        }
+        // N01 fix: never blindly rmdir(srcDirPath, true)! Only remove source directory if it is genuinely empty.
+        if (deleteVerifiedSource) {
+            runCatching {
+                withDiskShare(sourceServer, maxAttempts = 1) { srcShare ->
+                    srcShare.rmdir(srcDirPath, false)
+                }
             }
         }
     }
@@ -606,10 +650,16 @@ class SmbClientManager {
         srcPath: String,
         targetServer: SmbServer,
         dstPath: String,
+        deleteVerifiedSource: Boolean,
         ctx: kotlin.coroutines.CoroutineContext,
         onProgress: (bytesCopied: Long) -> Unit,
     ) {
-        withDiskShare(sourceServer) { srcShare ->
+        val dstParent = SmbPathUtils.parentOf(dstPath)
+        val tempDstPath = SmbPathUtils.join(dstParent, ".qingzhou_cp_${UUID.randomUUID().toString().take(8)}.tmp")
+        var snapshotSize = -1L
+        var snapshotMtime = -1L
+
+        withDiskShare(sourceServer, maxAttempts = 1) { srcShare ->
             srcShare.openFile(
                 srcPath,
                 EnumSet.of(AccessMask.GENERIC_READ),
@@ -618,37 +668,85 @@ class SmbClientManager {
                 SMB2CreateDisposition.FILE_OPEN,
                 null,
             ).use { remoteIn ->
-                withDiskShare(targetServer) { dstShare ->
-                    dstShare.openFile(
-                        dstPath,
-                        EnumSet.of(AccessMask.GENERIC_WRITE, AccessMask.GENERIC_READ),
-                        null,
-                        SMB2ShareAccess.ALL,
-                        SMB2CreateDisposition.FILE_OVERWRITE_IF,
-                        null,
-                    ).use { remoteOut ->
-                        val buffer = ByteArray(BUFFER_SIZE)
-                        var offset = 0L
-                        var lastReport = 0L
-                        remoteOut.outputStream.use { out ->
-                            while (true) {
-                                ctx.ensureActive()
-                                val n = remoteIn.read(buffer, offset, 0, buffer.size)
-                                if (n <= 0) break
-                                out.write(buffer, 0, n)
-                                offset += n
-                                val now = System.currentTimeMillis()
-                                if (now - lastReport >= PROGRESS_INTERVAL_MS) {
-                                    onProgress(offset)
-                                    lastReport = now
-                                }
-                            }
-                            out.flush()
-                        }
-                        onProgress(offset)
+                val info = remoteIn.fileInformation
+                snapshotSize = info.standardInformation.endOfFile
+                snapshotMtime = info.basicInformation.lastWriteTime.toEpochMillis()
+
+                withDiskShare(targetServer, maxAttempts = 1) { dstShare ->
+                    try {
+                        writeCopyToTempAndCommit(remoteIn, dstShare, tempDstPath, dstPath, snapshotSize, ctx, onProgress)
+                    } catch (t: Throwable) {
+                        runCatching { dstShare.rm(tempDstPath) }
+                        throw t
                     }
                 }
             }
+        }
+
+        // N01 fix: delete individual source file ONLY if its live identity still matches what was verified & copied
+        if (deleteVerifiedSource) {
+            withDiskShare(sourceServer, maxAttempts = 1) { srcShare ->
+                val stillUnchanged = runCatching {
+                    srcShare.openFile(
+                        srcPath,
+                        EnumSet.of(AccessMask.FILE_READ_ATTRIBUTES),
+                        null,
+                        SMB2ShareAccess.ALL,
+                        SMB2CreateDisposition.FILE_OPEN,
+                        null,
+                    ).use { f ->
+                        val cur = f.fileInformation
+                        cur.standardInformation.endOfFile == snapshotSize &&
+                            cur.basicInformation.lastWriteTime.toEpochMillis() == snapshotMtime
+                    }
+                }.getOrDefault(false)
+                if (stillUnchanged) {
+                    srcShare.rm(srcPath)
+                }
+            }
+        }
+    }
+
+    private fun writeCopyToTempAndCommit(
+        remoteIn: SmbRemoteFile,
+        dstShare: DiskShare,
+        tempDstPath: String,
+        finalDstPath: String,
+        expectedSize: Long,
+        ctx: kotlin.coroutines.CoroutineContext,
+        onProgress: (bytesCopied: Long) -> Unit,
+    ) {
+        dstShare.openFile(
+            tempDstPath,
+            EnumSet.of(AccessMask.GENERIC_WRITE, AccessMask.GENERIC_READ, AccessMask.DELETE),
+            EnumSet.of(FileAttributes.FILE_ATTRIBUTE_NORMAL),
+            SMB2ShareAccess.ALL,
+            SMB2CreateDisposition.FILE_OVERWRITE_IF,
+            EnumSet.of(SMB2CreateOptions.FILE_NON_DIRECTORY_FILE),
+        ).use { remoteOut ->
+            val buffer = ByteArray(BUFFER_SIZE)
+            var offset = 0L
+            var lastReport = 0L
+            remoteOut.outputStream.use { out ->
+                while (true) {
+                    ctx.ensureActive()
+                    val n = remoteIn.read(buffer, offset, 0, buffer.size)
+                    if (n <= 0) break
+                    out.write(buffer, 0, n)
+                    offset += n
+                    val now = System.currentTimeMillis()
+                    if (now - lastReport >= PROGRESS_INTERVAL_MS) {
+                        onProgress(offset)
+                        lastReport = now
+                    }
+                }
+                out.flush()
+            }
+            check(expectedSize < 0L || offset == expectedSize) {
+                "文件复制不完整（已复制 $offset 字节，预期 $expectedSize 字节）"
+            }
+            onProgress(offset)
+            remoteOut.rename(finalDstPath, true)
         }
     }
 
@@ -711,7 +809,8 @@ class SmbClientManager {
         runCatching {
             val ctx = coroutineContext
             val safeStart = startOffset.coerceAtLeast(0L)
-            withDiskShare(server) { share ->
+            // N02 fix: never auto-retry a streaming download onto an already-written OutputStream
+            withDiskShare(server, maxAttempts = 1) { share ->
                 share.openFile(
                     SmbPathUtils.normalize(remotePath),
                     EnumSet.of(AccessMask.GENERIC_READ),
@@ -781,7 +880,6 @@ class SmbClientManager {
         }
     }
 
-    private class DataChunk(val bytes: ByteArray, val length: Int)
 
     /**
      * Decouples 1MB SMB2 network reads from local MediaStore/SAF disk writes via a bounded
@@ -795,113 +893,86 @@ class SmbClientManager {
         ctx: kotlin.coroutines.CoroutineContext,
         onProgress: (bytesTransferred: Long) -> Unit,
     ): Long {
-        val sentinel = DataChunk(ByteArray(0), -1)
-        val dataQueue = ArrayBlockingQueue<DataChunk>(PIPELINE_DEPTH + 1)
-        val poolQueue = ArrayBlockingQueue<ByteArray>(PIPELINE_DEPTH + 1)
-        repeat(PIPELINE_DEPTH + 1) {
-            poolQueue.offer(ByteArray(PIPELINE_CHUNK_SIZE))
-        }
-        val readerError = AtomicReference<Throwable?>(null)
-        val cancelled = AtomicBoolean(false)
-
-        val readerThread = Thread({
-            var offset = startOffset
-            try {
-                while (offset < fileSize && !cancelled.get() && !Thread.currentThread().isInterrupted) {
-                    val buf = poolQueue.take()
-                    val toRead = minOf(buf.size.toLong(), fileSize - offset).toInt()
-                    val n = remoteFile.read(buf, offset, 0, toRead)
-                    if (n <= 0) {
-                        poolQueue.offer(buf)
-                        break
-                    }
-                    offset += n
-                    dataQueue.put(DataChunk(buf, n))
-                }
-            } catch (_: InterruptedException) {
-                // Cancelled cleanly
-            } catch (t: Throwable) {
-                if (!cancelled.get()) readerError.set(t)
-            } finally {
-                dataQueue.offer(sentinel)
-            }
-        }, "smb-download-reader").apply {
-            isDaemon = true
-            start()
-        }
-
-        var total = startOffset
-        var lastReport = 0L
-        try {
-            while (true) {
-                ctx.ensureActive()
-                val chunk = dataQueue.poll(100L, TimeUnit.MILLISECONDS) ?: continue
-                if (chunk === sentinel) break
-                output.write(chunk.bytes, 0, chunk.length)
-                total += chunk.length
-                poolQueue.offer(chunk.bytes)
-                val now = System.currentTimeMillis()
-                if (now - lastReport >= PROGRESS_INTERVAL_MS) {
-                    onProgress(total)
-                    lastReport = now
-                }
-            }
-            readerThread.join(3000L)
-            readerError.get()?.let { throw it }
-            return total
-        } finally {
-            cancelled.set(true)
-            readerThread.interrupt()
-        }
+        return PipelinedDownloadPump.pump(
+            fileSize = fileSize,
+            startOffset = startOffset,
+            output = output,
+            ctx = ctx,
+            chunkSize = PIPELINE_CHUNK_SIZE,
+            pipelineDepth = PIPELINE_DEPTH,
+            progressIntervalMs = PROGRESS_INTERVAL_MS,
+            readAt = { buf, offset, toRead -> remoteFile.read(buf, offset, 0, toRead) },
+            onProgress = onProgress,
+        )
     }
 
+    /**
+     * Safe atomic upload (N02 fix):
+     * - Never auto-retries a partially consumed non-replayable InputStream (`maxAttempts = 1`).
+     * - Streams into a unique temporary file first, verifies expected length, then atomically
+     *   replaces target; on any failure cleans up the temp file leaving any existing file intact.
+     */
     suspend fun uploadFromStream(
         server: SmbServer,
         remoteDirPath: String,
         fileName: String,
         inputStream: InputStream,
+        expectedSizeBytes: Long = -1L,
         onProgress: (bytesTransferred: Long) -> Unit,
     ): Result<Long> = withContext(Dispatchers.IO) {
         runCatching {
             val validationError = SmbPathUtils.validateEntryName(fileName)
             if (validationError != null) throw IllegalArgumentException(validationError)
             val targetPath = SmbPathUtils.join(remoteDirPath, fileName.trim())
+            val tempPath = SmbPathUtils.join(
+                remoteDirPath,
+                ".qingzhou_up_${UUID.randomUUID().toString().take(8)}.tmp",
+            )
             val ctx = coroutineContext
 
-            withDiskShare(server) { share ->
-                share.openFile(
-                    targetPath,
-                    EnumSet.of(AccessMask.GENERIC_WRITE, AccessMask.FILE_WRITE_DATA),
-                    EnumSet.of(FileAttributes.FILE_ATTRIBUTE_NORMAL),
-                    SMB2ShareAccess.ALL,
-                    SMB2CreateDisposition.FILE_OVERWRITE_IF,
-                    EnumSet.of(SMB2CreateOptions.FILE_NON_DIRECTORY_FILE),
-                ).use { remoteFile ->
-                    val bufferedIn = if (inputStream is BufferedInputStream) {
-                        inputStream
-                    } else {
-                        BufferedInputStream(inputStream, BUFFER_SIZE)
-                    }
-                    remoteFile.outputStream.use { output ->
-                        val buffer = ByteArray(BUFFER_SIZE)
-                        var total = 0L
-                        var lastReport = 0L
-                        while (true) {
-                            ctx.ensureActive()
-                            val read = bufferedIn.read(buffer)
-                            if (read == -1) break
-                            output.write(buffer, 0, read)
-                            total += read
-                            val now = System.currentTimeMillis()
-                            if (now - lastReport >= PROGRESS_INTERVAL_MS) {
-                                onProgress(total)
-                                lastReport = now
-                            }
+            withDiskShare(server, maxAttempts = 1) { share ->
+                try {
+                    share.openFile(
+                        tempPath,
+                        EnumSet.of(AccessMask.GENERIC_WRITE, AccessMask.FILE_WRITE_DATA, AccessMask.DELETE),
+                        EnumSet.of(FileAttributes.FILE_ATTRIBUTE_NORMAL),
+                        SMB2ShareAccess.ALL,
+                        SMB2CreateDisposition.FILE_OVERWRITE_IF,
+                        EnumSet.of(SMB2CreateOptions.FILE_NON_DIRECTORY_FILE),
+                    ).use { remoteFile ->
+                        val bufferedIn = if (inputStream is BufferedInputStream) {
+                            inputStream
+                        } else {
+                            BufferedInputStream(inputStream, BUFFER_SIZE)
                         }
-                        output.flush()
+                        var total = 0L
+                        remoteFile.outputStream.use { output ->
+                            val buffer = ByteArray(BUFFER_SIZE)
+                            var lastReport = 0L
+                            while (true) {
+                                ctx.ensureActive()
+                                val read = bufferedIn.read(buffer)
+                                if (read == -1) break
+                                output.write(buffer, 0, read)
+                                total += read
+                                val now = System.currentTimeMillis()
+                                if (now - lastReport >= PROGRESS_INTERVAL_MS) {
+                                    onProgress(total)
+                                    lastReport = now
+                                }
+                            }
+                            output.flush()
+                        }
+                        check(expectedSizeBytes < 0L || total == expectedSizeBytes) {
+                            "上传不完整（已写入 $total 字节，预期 $expectedSizeBytes 字节）"
+                        }
+                        remoteFile.rename(targetPath, true)
                         onProgress(total)
                         total
                     }
+                } catch (t: Throwable) {
+                    runCatching { share.rm(tempPath) }
+                    throw t
                 }
             }
         }
