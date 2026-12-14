@@ -73,6 +73,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -460,6 +461,7 @@ fun CategoryMediaSheet(
                             Surface(
                                 onClick = { selectedFilterId = option.id },
                                 shape = CircleShape,
+                                modifier = Modifier.testTag("category_filter_${option.id}"),
                                 color = if (selected) {
                                     accent.copy(alpha = if (isDark) 0.20f else 0.12f)
                                 } else {
