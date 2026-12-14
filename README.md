@@ -119,7 +119,10 @@ Qingzhou/
 │   ├── DESIGN_LANGUAGE.md              # 轻舟设计语言规范 v2.0
 │   └── screenshots/                    # v2.0.0 真机实拍脱敏 WebP 展示图
 ├── scripts/
-│   └── e2e_regression.py               # 真机 ADB + UIAutomator 端到端回归测试套件
+│   ├── check_hygiene.py                # 仓库卫生、隐私密钥、权限白名单、文档防漂移与体积门禁
+│   ├── coverage_summary.py             # 多模块 JaCoCo 覆盖率汇总与 CI 看板输出
+│   ├── verify_release_bundle.py        # 正式版 APK 与双插件官方证书签名 + SHA-256 交叉验收
+│   └── e2e_regression.py               # 真机 ADB + UIAutomator 8 项回归与冷启动/掉帧率性能基线
 ├── plugin-sdk/                         # 主包与插件共享的纯 Kotlin 契约接口
 ├── plugin-office/                      # Office 办公文档解析插件（编译为独立 .dex.jar）
 └── plugin-archive/                     # 多格式压缩包与 .7z 远端流式插件（编译为独立 .dex.jar）
@@ -139,17 +142,19 @@ Qingzhou/
 git clone https://github.com/MingShengZouZu/Qingzhou.git
 cd Qingzhou
 
-# 1. 运行全模块单元测试（app + plugin-office + plugin-archive）
-./gradlew :app:testDebugUnitTest :plugin-office:testDebugUnitTest :plugin-archive:testDebugUnitTest
+# 1. 运行卫生/隐私/文档防漂移检查与 Detekt 静态分析
+python scripts/check_hygiene.py
+./gradlew detekt
 
-# 2. 构建主程序 Release APK（开启 R8 混淆与资源压缩，约 5.95 MB）
-./gradlew :app:assembleRelease
+# 2. 运行全模块单元测试、L2 集成、L3 Compose UI 测试并输出 JaCoCo 覆盖率
+./gradlew :app:createDebugUnitTestCoverageReport :plugin-office:createDebugUnitTestCoverageReport :plugin-archive:createDebugUnitTestCoverageReport
+python scripts/coverage_summary.py
 
-# 3. 构建两个应用内热加载 .dex.jar 插件包
-./gradlew :plugin-office:buildDexPlugin :plugin-archive:buildDexPlugin
+# 3. 构建主程序 Release APK（R8 混淆与资源压缩）与双 .dex.jar 热加载插件
+./gradlew :app:assembleRelease :plugin-office:buildDexPlugin :plugin-archive:buildDexPlugin
 
-# 4. 运行真机 ADB + UIAutomator 端到端回归测试套件（需连接真机）
-python scripts/e2e_regression.py
+# 4. 运行真机 ADB 端到端回归与冷启动/掉帧率性能基线（需连接真机）
+python scripts/e2e_regression.py --report-json build/e2e-baseline.json
 ```
 
 ### 配置正式 Release 签名（可选）
