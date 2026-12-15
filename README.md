@@ -23,9 +23,17 @@
 
 ## 1. 界面预览
 
+### 日间玉瓷（浅色模式）
+
 | 轻舟 2.0 首页 | 设备管理与协议检测 | 设置中心与插件生态 | 4 页品牌扉页引导 |
 | :---: | :---: | :---: | :---: |
-| ![轻舟首页](docs/screenshots/home_light.webp) | ![设备管理](docs/screenshots/devices_light.webp) | ![设置中心](docs/screenshots/settings_light.webp) | ![欢迎引导](docs/screenshots/onboarding_light.webp) |
+| ![轻舟首页-浅色](docs/screenshots/home_light.webp) | ![设备管理-浅色](docs/screenshots/devices_light.webp) | ![设置中心-浅色](docs/screenshots/settings_light.webp) | ![欢迎引导-浅色](docs/screenshots/onboarding_light.webp) |
+
+### 月下寻梅（深色模式）
+
+| 轻舟 2.0 首页 | 设备管理与协议检测 | 设置中心与插件生态 | 4 页品牌扉页引导 |
+| :---: | :---: | :---: | :---: |
+| ![轻舟首页-深色](docs/screenshots/home_dark.webp) | ![设备管理-深色](docs/screenshots/devices_dark.webp) | ![设置中心-深色](docs/screenshots/settings_dark.webp) | ![欢迎引导-深色](docs/screenshots/onboarding_dark.webp) |
 
 > 完整视觉规范、玉瓷色彩体系、动效曲线与组件文档详见 [《轻舟设计语言规范 v2.0》](docs/DESIGN_LANGUAGE.md)。
 
