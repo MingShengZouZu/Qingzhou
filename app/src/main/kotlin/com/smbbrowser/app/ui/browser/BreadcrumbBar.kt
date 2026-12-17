@@ -1,5 +1,6 @@
 package com.smbbrowser.app.ui.browser
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -8,22 +9,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.smbbrowser.app.data.smb.SmbPathUtils
+import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
 
 @Composable
 internal fun BreadcrumbBar(
@@ -34,6 +32,7 @@ internal fun BreadcrumbBar(
     onGoDeviceRoot: () -> Unit,
     onNavigate: (String) -> Unit,
 ) {
+    val g = LocalQingzhouGlass.current
     val segments = remember(currentPath, shareName) {
         SmbPathUtils.breadcrumbs(currentPath, rootLabel = shareName.ifBlank { "根目录" })
     }
@@ -42,6 +41,10 @@ internal fun BreadcrumbBar(
     LaunchedEffect(segments.size, currentPath) {
         scrollState.scrollTo(scrollState.maxValue)
     }
+
+    val idleBorder = BorderStroke(0.7.dp, g.rimStart.copy(alpha = if (g.isDark) 0.24f else 0.78f))
+    val activeBg = if (g.isDark) g.primaryBtnTop else g.primaryBtnBottom
+    val activeBorder = BorderStroke(0.85.dp, g.primaryBtnBorder)
 
     Row(
         modifier = Modifier
@@ -54,7 +57,8 @@ internal fun BreadcrumbBar(
         Surface(
             onClick = onGoHome,
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            color = g.pillTop,
+            border = idleBorder,
         ) {
             Text(
                 text = "Home",
@@ -64,7 +68,7 @@ internal fun BreadcrumbBar(
             )
         }
         Icon(
-            imageVector = Icons.Rounded.ChevronRight,
+            imageVector = QingzhouIcons.ChevronRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.42f),
             modifier = Modifier.size(15.dp),
@@ -72,7 +76,8 @@ internal fun BreadcrumbBar(
         Surface(
             onClick = onGoDeviceRoot,
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            color = g.pillTop,
+            border = idleBorder,
         ) {
             Text(
                 text = serverName,
@@ -82,7 +87,7 @@ internal fun BreadcrumbBar(
             )
         }
         Icon(
-            imageVector = Icons.Rounded.ChevronRight,
+            imageVector = QingzhouIcons.ChevronRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.42f),
             modifier = Modifier.size(15.dp),
@@ -93,26 +98,19 @@ internal fun BreadcrumbBar(
             Surface(
                 onClick = { if (!isLast) onNavigate(segment.path) },
                 shape = CircleShape,
-                color = if (isLast) {
-                    MaterialTheme.colorScheme.primaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerLow
-                },
+                color = if (isLast) activeBg else g.pillTop,
+                border = if (isLast) activeBorder else idleBorder,
             ) {
                 Text(
                     text = segment.label,
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (isLast) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    color = if (isLast) g.primaryBtnContent else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
                 )
             }
             if (!isLast) {
                 Icon(
-                    imageVector = Icons.Rounded.ChevronRight,
+                    imageVector = QingzhouIcons.ChevronRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.42f),
                     modifier = Modifier.size(15.dp),

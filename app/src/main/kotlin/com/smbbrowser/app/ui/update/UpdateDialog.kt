@@ -19,16 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.InstallMobile
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -60,6 +50,8 @@ import com.smbbrowser.app.ui.common.QingzhouProgressBar
 import com.smbbrowser.app.ui.common.QingzhouSpinner
 import com.smbbrowser.app.ui.common.QingzhouTonalButton
 import com.smbbrowser.app.ui.common.qingzhouDialogEnter
+import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.theme.qingzhouGlassSurface
 
 @Composable
 fun UpdateDialog(
@@ -96,20 +88,13 @@ fun UpdateDialog(
             dismissOnClickOutside = state.stage != UpdateStage.DOWNLOADING,
         ),
     ) {
-        Surface(
-            shape = shape,
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            shadowElevation = 2.dp,
+        Box(
             modifier = Modifier
                 .qingzhouDialogEnter()
                 .padding(horizontal = 24.dp, vertical = 24.dp)
                 .widthIn(max = 368.dp)
                 .fillMaxWidth()
-                .border(
-                    width = 0.8.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.45f else 0.6f),
-                    shape = shape,
-                ),
+                .qingzhouGlassSurface(shape = shape, elevated = true, borderWidth = 0.9.dp),
         ) {
             Column(
                 modifier = Modifier
@@ -142,7 +127,7 @@ fun UpdateDialog(
                             modifier = Modifier.align(Alignment.TopEnd),
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Close,
+                                imageVector = QingzhouIcons.Close,
                                 contentDescription = "关闭",
                                 modifier = Modifier.size(18.dp),
                             )
@@ -150,10 +135,10 @@ fun UpdateDialog(
                     }
 
                     val headerIcon = when (state.stage) {
-                        UpdateStage.UP_TO_DATE -> Icons.Rounded.CheckCircle
-                        UpdateStage.ERROR -> Icons.Rounded.ErrorOutline
-                        UpdateStage.READY_TO_INSTALL -> Icons.Rounded.InstallMobile
-                        else -> Icons.Rounded.SystemUpdate
+                        UpdateStage.UP_TO_DATE -> QingzhouIcons.CheckCircle
+                        UpdateStage.ERROR -> QingzhouIcons.ErrorOutline
+                        UpdateStage.READY_TO_INSTALL -> QingzhouIcons.InstallMobile
+                        else -> QingzhouIcons.SystemUpdate
                     }
                     val headerTint = when (state.stage) {
                         UpdateStage.UP_TO_DATE -> Color(0xFF10B981)
@@ -283,7 +268,7 @@ fun UpdateDialog(
                         QingzhouPrimaryButton(
                             text = "立即更新",
                             onClick = { updateManager.startDownload() },
-                            leadingIcon = Icons.Rounded.Download,
+                            leadingIcon = QingzhouIcons.Download,
                             modifier = Modifier.fillMaxWidth(),
                         )
 
@@ -331,7 +316,7 @@ fun UpdateDialog(
                                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                                     ) {
                                         Icon(
-                                            Icons.Rounded.SwapHoriz,
+                                            QingzhouIcons.SwapHoriz,
                                             contentDescription = "切换线路",
                                             modifier = Modifier.size(13.dp),
                                             tint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -432,7 +417,7 @@ fun UpdateDialog(
                                         updateManager.dismissDialogLater()
                                     }
                                 },
-                                leadingIcon = Icons.Rounded.InstallMobile,
+                                leadingIcon = QingzhouIcons.InstallMobile,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -460,14 +445,14 @@ fun UpdateDialog(
                                     updateManager.checkForUpdate(manual = true)
                                 }
                             },
-                            leadingIcon = Icons.Rounded.Refresh,
+                            leadingIcon = QingzhouIcons.Refresh,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(Modifier.height(8.dp))
                         QingzhouTonalButton(
                             text = "前往浏览器下载",
                             onClick = openInBrowser,
-                            leadingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
+                            leadingIcon = QingzhouIcons.OpenInNew,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }

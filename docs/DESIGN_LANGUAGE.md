@@ -1,4 +1,4 @@
-# 轻舟（Qingzhou）设计语言规范 v2.0
+# 轻舟（Qingzhou）设计语言规范 v2.1
 
 > **核心理念：轻盈留白，润物有声（Airy Minimalism & Tactile Poetics）**
 >
@@ -129,3 +129,17 @@
 | **模态弹窗** | `QingzhouDialog` | `28dp` 圆角白卡 + `0.65dp` 细边 + `qingzhouDialogEnter` 微弹入场 + 底部胶囊按钮栏 | 删除确认、重命名、新建文件夹、手动输入共享名、放弃编辑确认 |
 | **进度、加载与滑块** | `QingzhouProgressBar` / `QingzhouSpinner` / `QingzhouSlider` | 纤细胶囊进度轨、双主题清晰底环加载器、静息 `4dp` → 拖拽 `6.5dp` 流体触觉滑块 | 传输进度、插件与更新下载、压缩包缓冲解压、音视频播放拖拽 |
 | **导航与聚合卡片** | `QingzhouFloatingDock` / 首页聚合微卡 / 设置状态胶囊 | 通透玉石高光浮岛 Dock（`88%/84%` 半透 + 顶部高光渐变边）、顶部柔光聚合微卡、等宽数字 `tnum` 状态胶囊 | 首页、设备、设置全场景统一视觉闭环 |
+
+---
+
+## 八、v2.1 演进：昼夜非对称液态玻璃、双色图标体系与昼夜流转
+
+1. **昼夜非对称液态玻璃（`QingzhouGlassTokens.kt`）**：
+   - **昼 · 晴雪白玉**：浅色不再依赖纯白平铺，改用高透玉瓷雾感渐变 + `0.75dp` 柔光镜边 + 顶部霜感柔化渐变毛玻璃（`30dp` 模糊半径、覆盖完整状态栏与顶栏区域后 `48dp` 无缝羽化）。
+   - **夜 · 暗夜月光玄晶**：深色独立重构表面光学层级，采用墨蓝玄晶半透渐变、月白至绯梅微光折光描边与顶部高光丝带；全部自定义浮层（`QingzhouDialog` / `QingzhouSheetDialog` / `OnboardingScreen`）显式注入 `LocalContentColor = onSurface`，杜绝暗色默认黑字缺陷。
+2. **100% 自主双色矢量图标库（`QingzhouIcons` / `QingzhouActionIcons` / `QingzhouMediaIcons`）**：
+   - 全站清空全部原生 Material 图标、原生 `ModalBottomSheet`、`CircularProgressIndicator` 与 `IconButton`，统一为 `1.7dp` 圆头圆角等宽描边 + `15%–22%` 语义柔光双色填充，共 104 枚轻舟专属矢量图标。
+   - 顶栏灵动岛（`AiryTopActionPill`）取消内部分割线，底部悬浮 Dock 采用单弹簧（`damping = 0.88, stiffness = 460`）统一驱动指示胶囊位移与槽位图标实时态切换。
+3. **昼夜双态自适应品牌图标与「昼夜流转」引擎（`ThemeFlowEngine.kt`）**：
+   - 桌面自适应图标（`drawable` / `drawable-night` + `mipmap` / `mipmap-night` + `<monochrome>` 单色主题图标）与页内徽标（`qingzhouBrandLogoRes(isDark)`）自动随日/夜模式切换为「晴雪白玉·墨舟青瓷」与「月映轻舟·玄晶折帆」。
+   - 新增「昼夜流转」主题模式：基于 `ThemeSeason` 与 `DayNightSchedule` 在日出/日落精准时刻单次唤醒切换（零周期轮询），并监听 `ON_RESUME` 与系统时间/时区变化，为后续四季主题昼夜自动流转奠定引擎底座。

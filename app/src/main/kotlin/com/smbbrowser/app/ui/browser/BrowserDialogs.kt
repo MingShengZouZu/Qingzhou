@@ -11,21 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.DriveFileRenameOutline
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,9 +31,10 @@ import com.smbbrowser.app.ui.common.FileCategoryBadge
 import com.smbbrowser.app.ui.common.QingzhouDialog
 import com.smbbrowser.app.ui.common.QingzhouGhostButton
 import com.smbbrowser.app.ui.common.QingzhouPrimaryButton
+import com.smbbrowser.app.ui.common.QingzhouSheetDialog
 import com.smbbrowser.app.ui.common.QingzhouTextField
+import com.smbbrowser.app.ui.common.QingzhouIcons
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FileActionSheet(
     item: SmbFileItem,
@@ -55,13 +46,8 @@ internal fun FileActionSheet(
     onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
+    QingzhouSheetDialog(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
             modifier = Modifier
@@ -103,39 +89,39 @@ internal fun FileActionSheet(
 
             if (!item.isDirectory) {
                 ActionSheetRow(
-                    icon = Icons.Rounded.Download,
+                    icon = QingzhouIcons.Download,
                     label = "下载",
                     onClick = onDownload,
                 )
                 ActionSheetRow(
-                    icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                    icon = QingzhouIcons.OpenInNew,
                     label = "使用其他应用打开",
                     onClick = onOpen,
                 )
             } else {
                 ActionSheetRow(
-                    icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                    icon = QingzhouIcons.OpenInNew,
                     label = "打开文件夹",
                     onClick = onOpen,
                 )
             }
             ActionSheetRow(
-                icon = Icons.Rounded.ContentCopy,
+                icon = QingzhouIcons.Copy,
                 label = "复制",
                 onClick = onCopy,
             )
             ActionSheetRow(
-                icon = Icons.AutoMirrored.Rounded.DriveFileMove,
+                icon = QingzhouIcons.Move,
                 label = "移动",
                 onClick = onMove,
             )
             ActionSheetRow(
-                icon = Icons.Rounded.DriveFileRenameOutline,
+                icon = QingzhouIcons.Rename,
                 label = "重命名",
                 onClick = onRename,
             )
             ActionSheetRow(
-                icon = Icons.Rounded.DeleteOutline,
+                icon = QingzhouIcons.Delete,
                 label = "删除",
                 isDestructive = true,
                 onClick = onDelete,

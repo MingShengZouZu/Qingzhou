@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 enum class ThemeMode(val label: String) {
     SYSTEM("跟随系统"),
+    AUTO_FLOW("昼夜流转"),
     LIGHT("浅色"),
     DARK("深色"),
 }
@@ -22,6 +23,8 @@ data class AppSettings(
     val customDownloadTreeUri: String? = null,
     val customDownloadLabel: String? = null,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val autoDayStartMinute: Int = AppSettingsRepository.DEFAULT_AUTO_DAY_START_MINUTE,
+    val autoNightStartMinute: Int = AppSettingsRepository.DEFAULT_AUTO_NIGHT_START_MINUTE,
     val dynamicColor: Boolean = false,
     val reduceMotion: Boolean = false,
     val plumSnowBackdrop: Boolean = true,
@@ -59,6 +62,8 @@ class AppSettingsRepository(context: Context) {
             customDownloadTreeUri = prefs.getString(KEY_DOWNLOAD_URI, null),
             customDownloadLabel = prefs.getString(KEY_DOWNLOAD_LABEL, null),
             themeMode = themeMode,
+            autoDayStartMinute = prefs.getInt(KEY_AUTO_DAY_START_MIN, DEFAULT_AUTO_DAY_START_MINUTE).coerceIn(0, 1439),
+            autoNightStartMinute = prefs.getInt(KEY_AUTO_NIGHT_START_MIN, DEFAULT_AUTO_NIGHT_START_MINUTE).coerceIn(0, 1439),
             dynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, false),
             reduceMotion = prefs.getBoolean(KEY_REDUCE_MOTION, false),
             plumSnowBackdrop = prefs.getBoolean(KEY_PLUM_SNOW_BACKDROP, true),
@@ -103,6 +108,19 @@ class AppSettingsRepository(context: Context) {
     fun setThemeMode(mode: ThemeMode) {
         prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
         _settings.value = _settings.value.copy(themeMode = mode)
+    }
+
+    fun setAutoDayNightSchedule(dayStartMinute: Int, nightStartMinute: Int) {
+        val safeDay = dayStartMinute.coerceIn(0, 1439)
+        val safeNight = nightStartMinute.coerceIn(0, 1439)
+        prefs.edit()
+            .putInt(KEY_AUTO_DAY_START_MIN, safeDay)
+            .putInt(KEY_AUTO_NIGHT_START_MIN, safeNight)
+            .apply()
+        _settings.value = _settings.value.copy(
+            autoDayStartMinute = safeDay,
+            autoNightStartMinute = safeNight,
+        )
     }
 
     fun setDynamicColor(enabled: Boolean) {
@@ -185,6 +203,10 @@ class AppSettingsRepository(context: Context) {
         private const val KEY_DOWNLOAD_URI = "custom_download_tree_uri"
         private const val KEY_DOWNLOAD_LABEL = "custom_download_label"
         private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_AUTO_DAY_START_MIN = "auto_day_start_minute"
+        private const val KEY_AUTO_NIGHT_START_MIN = "auto_night_start_minute"
+        const val DEFAULT_AUTO_DAY_START_MINUTE = 6 * 60 + 30
+        const val DEFAULT_AUTO_NIGHT_START_MINUTE = 18 * 60 + 30
         private const val KEY_AUTO_CHECK_UPDATE = "auto_check_update"
         private const val KEY_IGNORED_UPDATE_VERSION = "ignored_update_version"
         private const val KEY_LAST_UPDATE_CHECK_MILLIS = "last_update_check_millis"

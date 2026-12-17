@@ -269,6 +269,33 @@ class AppNavigationViewModel : ViewModel() {
         _navState.update { it.copy(showOnboardingReplay = false) }
     }
 
+    fun completeOnboarding(goToDevices: Boolean, launchLanScan: Boolean) {
+        _navState.update {
+            it.copy(
+                showOnboardingReplay = false,
+                activeTab = if (goToDevices) HomeTab.DEVICES else it.activeTab,
+                showLanDiscoverySheet = launchLanScan || it.showLanDiscoverySheet,
+            )
+        }
+    }
+
+    fun finishLanQuickConnect(server: SmbServer, openImmediately: Boolean) {
+        _navState.update {
+            it.copy(
+                showLanDiscoverySheet = false,
+                activeTab = HomeTab.DEVICES,
+                selectedServer = if (openImmediately) server else it.selectedServer,
+                activeShareName = if (openImmediately) {
+                    server.shareName.takeIf { name -> name.isNotBlank() }
+                } else {
+                    it.activeShareName
+                },
+                activeInitialPath = if (openImmediately) "" else it.activeInitialPath,
+                openedFromFavorite = false,
+            )
+        }
+    }
+
     fun openGallery(server: SmbServer, images: List<SmbFileItem>, initialIndex: Int) {
         _navState.update { it.copy(galleryState = GalleryViewerState(server, images, initialIndex)) }
     }

@@ -25,25 +25,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Archive
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.FolderZip
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material.icons.rounded.Unarchive
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.CircularProgressIndicator
+import com.smbbrowser.app.ui.common.QingzhouSpinner
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.smbbrowser.app.ui.common.QingzhouIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -90,6 +77,7 @@ import com.smbbrowser.app.ui.common.cascadeItem
 import com.smbbrowser.app.ui.common.rememberCascadeProgress
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import com.smbbrowser.app.ui.common.QingzhouIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -211,7 +199,7 @@ fun ZipViewerScreen(
                 },
                 actions = {
                     AiryTopActionPill {
-                        IconButton(
+                        QingzhouIconButton(
                             enabled = !isLoading && errorMessage == null && totalFilesCount > 0 && !isExtractingAll,
                             onClick = {
                                 extractJob?.cancel()
@@ -256,7 +244,7 @@ fun ZipViewerScreen(
                             modifier = Modifier.size(36.dp),
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Unarchive,
+                                imageVector = QingzhouIcons.Unarchive,
                                 contentDescription = "全部解压到下载目录",
                                 tint = if (!isLoading && errorMessage == null && totalFilesCount > 0 && !isExtractingAll) {
                                     MaterialTheme.colorScheme.primary
@@ -267,7 +255,7 @@ fun ZipViewerScreen(
                             )
                         }
                         Box {
-                            IconButton(
+                            QingzhouIconButton(
                                 onClick = { moreMenuExpanded = true },
                                 modifier = Modifier.size(36.dp),
                             ) {
@@ -279,7 +267,7 @@ fun ZipViewerScreen(
                                     },
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.MoreVert,
+                                        imageVector = QingzhouIcons.MoreVert,
                                         contentDescription = "更多操作",
                                         modifier = Modifier.size(20.dp),
                                     )
@@ -291,7 +279,7 @@ fun ZipViewerScreen(
                             ) {
                                 QingzhouDropdownItem(
                                     text = "下载原压缩包",
-                                    leadingIcon = Icons.Rounded.Download,
+                                    leadingIcon = QingzhouIcons.Download,
                                     onClick = {
                                         moreMenuExpanded = false
                                         onDownloadArchive()
@@ -300,7 +288,7 @@ fun ZipViewerScreen(
                                 val suffix = if (activeTransferCount > 0) " ($activeTransferCount)" else ""
                                 QingzhouDropdownItem(
                                     text = "传输面板$suffix",
-                                    leadingIcon = Icons.Rounded.SwapVert,
+                                    leadingIcon = QingzhouIcons.SwapVert,
                                     onClick = {
                                         moreMenuExpanded = false
                                         onOpenTransfers()
@@ -308,7 +296,7 @@ fun ZipViewerScreen(
                                 )
                                 QingzhouDropdownItem(
                                     text = "用其他应用打开",
-                                    leadingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
+                                    leadingIcon = QingzhouIcons.OpenInNew,
                                     onClick = {
                                         moreMenuExpanded = false
                                         onOpenExternal()
@@ -401,7 +389,7 @@ fun ZipViewerScreen(
                                     extractJob?.cancel()
                                     extractProgress = null
                                 },
-                                leadingIcon = Icons.Rounded.Close,
+                                leadingIcon = QingzhouIcons.Close,
                                 contentColor = MaterialTheme.colorScheme.primary,
                                 height = 34.dp,
                             )
@@ -494,7 +482,7 @@ fun ZipViewerScreen(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        Icons.Rounded.ErrorOutline,
+                                        QingzhouIcons.ErrorOutline,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.error,
                                         modifier = Modifier.size(30.dp),
@@ -516,7 +504,7 @@ fun ZipViewerScreen(
                                 QingzhouTonalButton(
                                     text = "外部打开",
                                     onClick = onOpenExternal,
-                                    leadingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
+                                    leadingIcon = QingzhouIcons.OpenInNew,
                                 )
                             }
                         }
@@ -531,7 +519,7 @@ fun ZipViewerScreen(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(
-                                Icons.Rounded.Archive,
+                                QingzhouIcons.Archive,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                                 modifier = Modifier.size(48.dp),
@@ -672,7 +660,7 @@ private fun ZipBreadcrumbBar(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.FolderZip,
+                        imageVector = QingzhouIcons.Archive,
                         contentDescription = null,
                         tint = if (isRoot) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(14.dp),
@@ -693,7 +681,7 @@ private fun ZipBreadcrumbBar(
                 val target = acc
                 val isLast = idx == segments.lastIndex
                 Icon(
-                    imageVector = Icons.Rounded.ChevronRight,
+                    imageVector = QingzhouIcons.ChevronRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                     modifier = Modifier.size(16.dp),
@@ -765,7 +753,7 @@ private fun ZipNodeRow(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Folder,
+                        imageVector = QingzhouIcons.Folder,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp),
@@ -814,19 +802,19 @@ private fun ZipNodeRow(
 
             if (node.isDirectory) {
                 Icon(
-                    imageVector = Icons.Rounded.ChevronRight,
+                    imageVector = QingzhouIcons.ChevronRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                     modifier = Modifier.size(20.dp),
                 )
             } else if (isExtracting) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
+                QingzhouSpinner(
+                    size = 20.dp,
                     strokeWidth = 2.dp,
                 )
             } else if (node.entry?.isEncrypted == true) {
                 Icon(
-                    imageVector = Icons.Rounded.Lock,
+                    imageVector = QingzhouIcons.Lock,
                     contentDescription = "已加密",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                     modifier = Modifier.size(18.dp),
@@ -839,7 +827,7 @@ private fun ZipNodeRow(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Rounded.Download,
+                            imageVector = QingzhouIcons.Download,
                             contentDescription = "提取到本地下载目录",
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp),

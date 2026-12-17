@@ -115,6 +115,7 @@ fun SmbBrowserTheme(
     ) {
         CompositionLocalProvider(
             LocalIndication provides QingzhouShapeDiffusionIndication,
+            LocalQingzhouGlass provides if (darkTheme) DarkMoonlitGlass else LightSunlitGlass,
             content = content,
         )
     }

@@ -18,20 +18,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -46,9 +36,11 @@ import com.smbbrowser.app.data.model.TransferTask
 import com.smbbrowser.app.ui.common.QingzhouGhostButton
 import com.smbbrowser.app.ui.common.QingzhouIconButton
 import com.smbbrowser.app.ui.common.QingzhouProgressBar
+import com.smbbrowser.app.ui.common.QingzhouSheetDialog
 import com.smbbrowser.app.data.smb.SmbPathUtils
+import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.theme.QingzhouGlassCard
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TransfersSheet(
     tasks: List<TransferTask>,
@@ -56,16 +48,12 @@ fun TransfersSheet(
     onClearFinished: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val visibleTasks = remember(tasks) { tasks.filter { !it.isTransientPreview || it.isActive } }
     val activeTasks = remember(visibleTasks) { visibleTasks.filter { it.isActive } }
     val historyTasks = remember(visibleTasks) { visibleTasks.filter { !it.isActive } }
 
-    ModalBottomSheet(
+    QingzhouSheetDialog(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
             modifier = Modifier
@@ -116,7 +104,7 @@ fun TransfersSheet(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.SwapVert,
+                        imageVector = QingzhouIcons.SwapVert,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                         modifier = Modifier.size(44.dp),
@@ -182,10 +170,8 @@ private fun TransferTaskCard(
 ) {
     val isUpload = task.direction == TransferDirection.UPLOAD
 
-    Surface(
+    QingzhouGlassCard(
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -209,7 +195,7 @@ private fun TransferTaskCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = if (isUpload) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward,
+                        imageVector = if (isUpload) QingzhouIcons.ArrowUp else QingzhouIcons.ArrowDown,
                         contentDescription = null,
                         tint = if (isUpload) {
                             MaterialTheme.colorScheme.onTertiaryContainer
@@ -242,7 +228,7 @@ private fun TransferTaskCard(
                     TransferStatus.QUEUED, TransferStatus.RUNNING -> {
                         QingzhouIconButton(onClick = onCancel, size = 32.dp) {
                             Icon(
-                                imageVector = Icons.Rounded.Close,
+                                imageVector = QingzhouIcons.Close,
                                 contentDescription = "取消",
                                 modifier = Modifier.size(18.dp),
                             )
@@ -250,7 +236,7 @@ private fun TransferTaskCard(
                     }
                     TransferStatus.COMPLETED -> {
                         Icon(
-                            imageVector = Icons.Rounded.CheckCircle,
+                            imageVector = QingzhouIcons.CheckCircle,
                             contentDescription = "已完成",
                             tint = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.size(22.dp),
@@ -258,7 +244,7 @@ private fun TransferTaskCard(
                     }
                     TransferStatus.FAILED -> {
                         Icon(
-                            imageVector = Icons.Rounded.ErrorOutline,
+                            imageVector = QingzhouIcons.ErrorOutline,
                             contentDescription = "失败",
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(22.dp),

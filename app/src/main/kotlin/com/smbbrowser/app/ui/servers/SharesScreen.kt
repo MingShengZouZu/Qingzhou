@@ -20,17 +20,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.FolderShared
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.smbbrowser.app.ui.common.QingzhouIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -71,12 +65,15 @@ import com.smbbrowser.app.ui.common.ShimmerListSkeleton
 import com.smbbrowser.app.ui.common.cascadeItem
 import com.smbbrowser.app.ui.common.rememberCascadeProgress
 import com.smbbrowser.app.ui.theme.FolderAccent
+import com.smbbrowser.app.ui.theme.FolderAccentDark
+import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
+import com.smbbrowser.app.ui.theme.qingzhouGlassSurface
 import kotlinx.coroutines.delay
+import com.smbbrowser.app.ui.common.QingzhouIcons
 
 private val sharesMemoryCache = mutableMapOf<String, List<SmbShareEntry>>()
 private val ShareCardShape = RoundedCornerShape(22.dp)
 private val ShareBadgeShape = RoundedCornerShape(14.dp)
-private val ShareBadgeBg = FolderAccent.copy(alpha = 0.15f)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -131,7 +128,7 @@ fun SharesScreen(
     val collapseProvider = remember(listState, collapseRangePx) {
         { listState.largeTitleCollapseProgress(collapseRangePx) }
     }
-    val hasLargeTitle = !isLoading && errorMessage == null && shares.isNotEmpty()
+    val hasLargeTitle = errorMessage == null && (isLoading || shares.isNotEmpty())
     val isScrolled by remember {
         derivedStateOf {
             listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 8
@@ -170,7 +167,7 @@ fun SharesScreen(
                     actions = {
                         if (!useExternalTopActionPill) {
                         AiryTopActionPill {
-                            IconButton(onClick = onOpenTransfers, modifier = Modifier.size(38.dp)) {
+                            QingzhouIconButton(onClick = onOpenTransfers, modifier = Modifier.size(38.dp)) {
                                 BadgedBox(
                                     badge = {
                                         if (activeTransferCount > 0) {
@@ -178,7 +175,7 @@ fun SharesScreen(
                                         }
                                     },
                                 ) {
-                                    Icon(Icons.Rounded.SwapVert, contentDescription = "传输队列", modifier = Modifier.size(20.dp))
+                                    Icon(QingzhouIcons.SwapVert, contentDescription = "传输队列", modifier = Modifier.size(20.dp))
                                 }
                             }
                         }
@@ -198,7 +195,16 @@ fun SharesScreen(
             ) {
                 when {
                     isLoading -> {
-                        Box(modifier = Modifier.padding(top = topContentPadding)) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(top = topContentPadding - 4.dp),
+                        ) {
+                            CollapsingLargeTitleHeader(
+                                title = server.name,
+                                collapseProgressProvider = { 0f },
+                                modifier = Modifier.padding(horizontal = 18.dp),
+                            )
                             ShimmerListSkeleton(itemCount = 5)
                         }
                     }
@@ -211,7 +217,7 @@ fun SharesScreen(
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.ErrorOutline,
+                            imageVector = QingzhouIcons.ErrorOutline,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(48.dp),
@@ -230,7 +236,7 @@ fun SharesScreen(
                             QingzhouPrimaryButton(
                                 text = "重试",
                                 onClick = { reloadKey++ },
-                                leadingIcon = Icons.Rounded.Refresh,
+                                leadingIcon = QingzhouIcons.Refresh,
                             )
                             QingzhouTonalButton(
                                 text = "手动输入共享名",
@@ -248,7 +254,7 @@ fun SharesScreen(
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.FolderShared,
+                            imageVector = QingzhouIcons.FolderShared,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
                             modifier = Modifier.size(52.dp),
@@ -275,8 +281,8 @@ fun SharesScreen(
                         batchKey = revealKey,
                         durationMs = QingzhouMotion.LIST_CASCADE_DURATION_MS,
                     )
-                    val cardBg = MaterialTheme.colorScheme.surfaceContainerLowest
-                    val cardBorder = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                    val g = LocalQingzhouGlass.current
+                    val folderTint = if (g.isDark) FolderAccentDark else FolderAccent
                     val chevronTint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                     LazyColumn(
                         state = listState,
@@ -320,24 +326,23 @@ fun SharesScreen(
                                         maxAnimatedIndex = 10,
                                         slideX = QingzhouMotion.LIST_SLIDE_X_PX,
                                     )
-                                    .clip(ShareCardShape)
-                                    .background(cardBg)
-                                    .border(width = 0.5.dp, color = cardBorder, shape = ShareCardShape)
+                                    .qingzhouGlassSurface(shape = ShareCardShape)
                                     .clickable { onSelectShare(share.name) }
                                     .padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(46.dp)
-                                        .background(ShareBadgeBg, ShareBadgeShape),
+                                        .size(44.dp)
+                                        .background(folderTint.copy(alpha = if (g.isDark) 0.14f else 0.11f), ShareBadgeShape)
+                                        .border(0.7.dp, folderTint.copy(alpha = if (g.isDark) 0.26f else 0.16f), ShareBadgeShape),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.FolderShared,
+                                        imageVector = QingzhouIcons.FolderShared,
                                         contentDescription = null,
-                                        tint = FolderAccent,
-                                        modifier = Modifier.size(26.dp),
+                                        tint = folderTint,
+                                        modifier = Modifier.size(24.dp),
                                     )
                                 }
                                 Spacer(Modifier.width(14.dp))
@@ -360,7 +365,7 @@ fun SharesScreen(
                                     }
                                 }
                                 Icon(
-                                    imageVector = Icons.Rounded.ChevronRight,
+                                    imageVector = QingzhouIcons.ChevronRight,
                                     contentDescription = null,
                                     tint = chevronTint,
                                 )
@@ -378,7 +383,7 @@ fun SharesScreen(
         QingzhouDialog(
             onDismissRequest = { showManualDialog = false },
             title = "手动输入共享名",
-            icon = Icons.Rounded.FolderShared,
+            icon = QingzhouIcons.FolderShared,
             actions = {
                 QingzhouGhostButton(
                     text = "取消",

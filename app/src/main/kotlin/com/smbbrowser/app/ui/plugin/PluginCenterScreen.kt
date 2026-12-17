@@ -22,22 +22,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.FolderZip
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -73,6 +60,9 @@ import com.smbbrowser.app.ui.common.QingzhouTonalButton
 import com.smbbrowser.app.ui.common.qingzhouDialogEnter
 import com.smbbrowser.plugin.sdk.QingzhouPluginIds
 import kotlinx.coroutines.launch
+import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.theme.QingzhouGlassCard
+import com.smbbrowser.app.ui.theme.qingzhouGlassSurface
 
 @Composable
 internal fun PluginCenterSettingsPage(
@@ -98,8 +88,6 @@ internal fun PluginCenterSettingsPage(
         }
     }
 
-    val cardBorder = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -108,13 +96,8 @@ internal fun PluginCenterSettingsPage(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         // Intro banner
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
@@ -131,7 +114,7 @@ internal fun PluginCenterSettingsPage(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Extension,
+                        imageVector = QingzhouIcons.Extension,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp),
@@ -169,8 +152,8 @@ internal fun PluginCenterSettingsPage(
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.weight(1f),
                     )
-                    IconButton(onClick = { statusNotice = null }, modifier = Modifier.size(24.dp)) {
-                        Icon(Icons.Rounded.Close, contentDescription = "关闭提示", modifier = Modifier.size(16.dp))
+                    QingzhouIconButton(onClick = { statusNotice = null }, modifier = Modifier.size(24.dp)) {
+                        Icon(QingzhouIcons.Close, contentDescription = "关闭提示", modifier = Modifier.size(16.dp))
                     }
                 }
             }
@@ -179,7 +162,6 @@ internal fun PluginCenterSettingsPage(
         plugins.forEach { item ->
             PluginCard(
                 item = item,
-                cardBorder = cardBorder,
                 onDownload = { pluginManager.downloadAndInstallPlugin(item.spec.id) },
                 onCancelDownload = { pluginManager.cancelDownload(item.spec.id) },
                 onUninstall = {
@@ -193,7 +175,7 @@ internal fun PluginCenterSettingsPage(
         QingzhouTonalButton(
             text = "导入本地插件包 (.dex.jar)",
             onClick = { localPicker.launch(arrayOf("*/*")) },
-            leadingIcon = Icons.Rounded.FolderOpen,
+            leadingIcon = QingzhouIcons.FolderOpen,
             height = 46.dp,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -216,7 +198,6 @@ internal fun PluginCenterSettingsPage(
 @Composable
 private fun PluginCard(
     item: PluginItemState,
-    cardBorder: BorderStroke,
     onDownload: () -> Unit,
     onCancelDownload: () -> Unit,
     onUninstall: () -> Unit,
@@ -227,19 +208,15 @@ private fun PluginCard(
         else -> MaterialTheme.colorScheme.primary
     }
     val icon = when (item.spec.id) {
-        QingzhouPluginIds.OFFICE -> Icons.Rounded.Description
-        QingzhouPluginIds.ARCHIVE -> Icons.Rounded.FolderZip
-        else -> Icons.Rounded.Extension
+        QingzhouPluginIds.OFFICE -> QingzhouIcons.Document
+        QingzhouPluginIds.ARCHIVE -> QingzhouIcons.Archive
+        else -> QingzhouIcons.Extension
     }
     val badgeShape = RoundedCornerShape(14.dp)
 
-    Card(
+    QingzhouGlassCard(
         shape = RoundedCornerShape(22.dp),
-        border = cardBorder,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        accentHalo = accent,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -286,7 +263,7 @@ private fun PluginCard(
                                     horizontalArrangement = Arrangement.spacedBy(3.dp),
                                 ) {
                                     Icon(
-                                        Icons.Rounded.CheckCircle,
+                                        QingzhouIcons.CheckCircle,
                                         contentDescription = null,
                                         tint = Color(0xFF10B981),
                                         modifier = Modifier.size(12.dp),
@@ -363,7 +340,7 @@ private fun PluginCard(
                         QingzhouDangerButton(
                             text = "立即卸载",
                             onClick = onUninstall,
-                            leadingIcon = Icons.Rounded.DeleteOutline,
+                            leadingIcon = QingzhouIcons.Delete,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     } else {
@@ -376,7 +353,7 @@ private fun PluginCard(
                             QingzhouPrimaryButton(
                                 text = "重试在线安装",
                                 onClick = onDownload,
-                                leadingIcon = Icons.Rounded.Refresh,
+                                leadingIcon = QingzhouIcons.Refresh,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -387,14 +364,14 @@ private fun PluginCard(
                         QingzhouDangerButton(
                             text = "立即卸载",
                             onClick = onUninstall,
-                            leadingIcon = Icons.Rounded.DeleteOutline,
+                            leadingIcon = QingzhouIcons.Delete,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     } else {
                         QingzhouPrimaryButton(
                             text = "在线安装（${item.spec.estimatedSizeLabel}）",
                             onClick = onDownload,
-                            leadingIcon = Icons.Rounded.Download,
+                            leadingIcon = QingzhouIcons.Download,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -418,15 +395,13 @@ fun PluginInstallPromptDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            shadowElevation = 2.dp,
+        Box(
             modifier = Modifier
                 .qingzhouDialogEnter()
                 .padding(horizontal = 24.dp)
                 .widthIn(max = 360.dp)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .qingzhouGlassSurface(shape = RoundedCornerShape(28.dp), elevated = true),
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
@@ -438,7 +413,7 @@ fun PluginInstallPromptDialog(
                         size = 32.dp,
                         modifier = Modifier.align(Alignment.TopEnd),
                     ) {
-                        Icon(Icons.Rounded.Close, contentDescription = "关闭", modifier = Modifier.size(18.dp))
+                        Icon(QingzhouIcons.Close, contentDescription = "关闭", modifier = Modifier.size(18.dp))
                     }
                     Surface(
                         shape = RoundedCornerShape(18.dp),
@@ -449,7 +424,7 @@ fun PluginInstallPromptDialog(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Rounded.Extension,
+                                imageVector = QingzhouIcons.Extension,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(28.dp),
@@ -477,7 +452,7 @@ fun PluginInstallPromptDialog(
                 QingzhouPrimaryButton(
                     text = "前往插件中心安装",
                     onClick = onOpenPluginCenter,
-                    leadingIcon = Icons.Rounded.Extension,
+                    leadingIcon = QingzhouIcons.Extension,
                     modifier = Modifier.fillMaxWidth(),
                 )
 
@@ -486,7 +461,7 @@ fun PluginInstallPromptDialog(
                 QingzhouTonalButton(
                     text = "用其他应用打开",
                     onClick = onOpenExternal,
-                    leadingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
+                    leadingIcon = QingzhouIcons.OpenInNew,
                     modifier = Modifier.fillMaxWidth(),
                 )
 
@@ -495,7 +470,7 @@ fun PluginInstallPromptDialog(
                     QingzhouGhostButton(
                         text = "以纯文本打开 / 编辑",
                         onClick = onEditAsText,
-                        leadingIcon = Icons.Rounded.Edit,
+                        leadingIcon = QingzhouIcons.Edit,
                         contentColor = MaterialTheme.colorScheme.primary,
                     )
                 }

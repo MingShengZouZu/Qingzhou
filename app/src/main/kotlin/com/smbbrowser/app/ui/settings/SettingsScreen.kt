@@ -33,14 +33,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.TouchApp
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -97,6 +89,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
+import com.smbbrowser.app.ui.theme.QingzhouGlassCard
 
 private enum class SettingsSubPage(val title: String) {
     ROOT("设置"),
@@ -108,11 +103,13 @@ private enum class SettingsSubPage(val title: String) {
     ABOUT("关于 轻舟"),
 }
 
+@Suppress("CyclomaticComplexMethod")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onAutoScheduleChange: (Int, Int) -> Unit = { _, _ -> },
     onDynamicColorChange: (Boolean) -> Unit,
     onReduceMotionChange: (Boolean) -> Unit = {},
     onPlumSnowBackdropChange: (Boolean) -> Unit = {},
@@ -361,6 +358,7 @@ fun SettingsScreen(
                         topPadding = topContentPadding,
                         scrollState = appearanceScroll,
                         onThemeModeChange = onThemeModeChange,
+                        onAutoScheduleChange = onAutoScheduleChange,
                         onDynamicColorChange = onDynamicColorChange,
                         onReduceMotionChange = onReduceMotionChange,
                         onPlumSnowBackdropChange = onPlumSnowBackdropChange,
@@ -447,13 +445,9 @@ private fun SettingsCategoryHub(
     availableUpdateVersion: String?,
     onSelectPage: (SettingsSubPage) -> Unit,
 ) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val cardBorder = BorderStroke(
-        0.6.dp,
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.50f else 0.62f),
-    )
-    val cardBg = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = if (isDark) 0.88f else 0.92f)
-    val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.42f else 0.52f)
+    val g = LocalQingzhouGlass.current
+    val isDark = g.isDark
+    val dividerColor = g.hairlineDivider
 
     // Restrained Qingzhou palette: harmonious low-saturation accents matching the airy ink aesthetic
     val primaryAccent = MaterialTheme.colorScheme.primary
@@ -485,16 +479,13 @@ private fun SettingsCategoryHub(
             modifier = Modifier.padding(horizontal = 4.dp),
         )
 
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(22.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(containerColor = cardBg),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
                 SettingsCategoryRow(
-                    icon = Icons.Rounded.Palette,
+                    icon = QingzhouIcons.Palette,
                     accentColor = appearanceAccent,
                     title = "外观与动效",
                     subtitle = buildString {
@@ -514,7 +505,7 @@ private fun SettingsCategoryHub(
                     color = dividerColor,
                 )
                 SettingsCategoryRow(
-                    icon = Icons.Rounded.TouchApp,
+                    icon = QingzhouIcons.TouchApp,
                     accentColor = interactionAccent,
                     title = "界面与交互",
                     subtitle = buildString {
@@ -534,16 +525,13 @@ private fun SettingsCategoryHub(
             modifier = Modifier.padding(horizontal = 4.dp),
         )
 
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(22.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(containerColor = cardBg),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
                 SettingsCategoryRow(
-                    icon = Icons.Rounded.Tune,
+                    icon = QingzhouIcons.Tune,
                     accentColor = browsingAccent,
                     title = "浏览与后台",
                     subtitle = buildString {
@@ -558,7 +546,7 @@ private fun SettingsCategoryHub(
                     color = dividerColor,
                 )
                 SettingsCategoryRow(
-                    icon = Icons.Rounded.Storage,
+                    icon = QingzhouIcons.Storage,
                     accentColor = storageAccent,
                     title = "存储与索引",
                     subtitle = "已索引 $indexedMediaCount 项 · 缓存 ${SmbPathUtils.formatSize(cacheBytes)}",
@@ -574,16 +562,13 @@ private fun SettingsCategoryHub(
             modifier = Modifier.padding(horizontal = 4.dp),
         )
 
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(22.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(containerColor = cardBg),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
                 SettingsCategoryRow(
-                    icon = Icons.Rounded.Extension,
+                    icon = QingzhouIcons.Extension,
                     accentColor = pluginAccent,
                     title = "插件中心",
                     subtitle = "页内 Office 文档与多格式压缩包扩展",
@@ -595,7 +580,7 @@ private fun SettingsCategoryHub(
                     color = dividerColor,
                 )
                 SettingsCategoryRow(
-                    icon = Icons.Rounded.Info,
+                    icon = QingzhouIcons.Info,
                     accentColor = aboutAccent,
                     title = "关于 轻舟",
                     subtitle = if (availableUpdateVersion != null) {
@@ -713,7 +698,7 @@ private fun SettingsCategoryRow(
         }
         Spacer(Modifier.width(4.dp))
         Icon(
-            imageVector = Icons.Rounded.ChevronRight,
+            imageVector = QingzhouIcons.ChevronRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.50f),
             modifier = Modifier.size(19.dp),
@@ -738,18 +723,54 @@ private fun SettingsSearchResultsList(
 ) {
     val entries = remember {
         listOf(
-            SettingsSearchEntry("深色模式与主题", "外观与动效 · 跟随系统 / 浅色 / 深色", "深色 浅色 暗黑 主题 颜色 外观", SettingsSubPage.APPEARANCE, Icons.Rounded.Palette, Color(0xFFEC4899)),
-            SettingsSearchEntry("踏雪寻梅 3D 动态背景", "外观与动效 · 水墨梅枝、景深飘雪与陀螺仪视差", "梅花 雪 背景 壁纸 3D 陀螺仪 景深 踏雪寻梅", SettingsSubPage.APPEARANCE, Icons.Rounded.Palette, Color(0xFFEC4899)),
-            SettingsSearchEntry("动态取色与减弱动效", "外观与动效 · Material You / 低配省电", "动态 取色 动效 动画 减弱 流畅", SettingsSubPage.APPEARANCE, Icons.Rounded.Palette, Color(0xFFEC4899)),
-            SettingsSearchEntry("首页搜索框默认状态", "界面与交互 · 默认展开或折叠", "搜索 首页 展开 折叠", SettingsSubPage.INTERACTION, Icons.Rounded.TouchApp, Color(0xFFF59E0B)),
-            SettingsSearchEntry("悬浮音频条停靠方向", "界面与交互 · 靠左 / 靠右贴边", "音频 音乐 悬浮 播放条 停靠 左右", SettingsSubPage.INTERACTION, Icons.Rounded.TouchApp, Color(0xFFF59E0B)),
-            SettingsSearchEntry("常用目录退出直达首页", "界面与交互 · 收藏快捷返回", "收藏 常用目录 返回 首页", SettingsSubPage.INTERACTION, Icons.Rounded.TouchApp, Color(0xFFF59E0B)),
-            SettingsSearchEntry("隐藏文件与默认视图", "浏览与后台 · 列表 / 宫格显示", "隐藏 文件 视图 列表 宫格 方格", SettingsSubPage.BROWSING, Icons.Rounded.Tune, Color(0xFF3B82F6)),
-            SettingsSearchEntry("缩略图与后台保活", "浏览与后台 · 预览加速 / 后台传输", "缩略图 预览 后台 保活 传输", SettingsSubPage.BROWSING, Icons.Rounded.Tune, Color(0xFF3B82F6)),
-            SettingsSearchEntry("媒体索引与缩略图预热", "存储与索引 · 立即刷新局域网索引", "索引 预热 扫描 媒体 图片 视频", SettingsSubPage.STORAGE, Icons.Rounded.Storage, Color(0xFF10B981)),
-            SettingsSearchEntry("下载目录与清理缓存", "存储与索引 · 查看占用与清空缓存", "下载 目录 缓存 清理 存储 空间", SettingsSubPage.STORAGE, Icons.Rounded.Storage, Color(0xFF10B981)),
-            SettingsSearchEntry("插件中心（Office / 压缩包）", "插件中心 · 安装、更新或卸载插件", "插件 office word excel ppt 压缩包 zip rar 7z", SettingsSubPage.PLUGINS, Icons.Rounded.Extension, Color(0xFF8B5CF6)),
-            SettingsSearchEntry("检查更新、协议与新手引导", "关于 轻舟 · 版本号 / SMB2/3 / 重新引导", "更新 版本 关于 协议 smb 引导 开源", SettingsSubPage.ABOUT, Icons.Rounded.Info, Color(0xFF6366F1)),
+            SettingsSearchEntry(
+                "深色模式与主题", "外观与动效 · 跟随系统 / 浅色 / 深色",
+                "深色 浅色 暗黑 主题 颜色 外观", SettingsSubPage.APPEARANCE, QingzhouIcons.Palette, Color(0xFFEC4899),
+            ),
+            SettingsSearchEntry(
+                "踏雪寻梅 3D 动态背景", "外观与动效 · 水墨梅枝、景深飘雪与陀螺仪视差",
+                "梅花 雪 背景 壁纸 3D 陀螺仪 景深 踏雪寻梅", SettingsSubPage.APPEARANCE, QingzhouIcons.Palette, Color(0xFFEC4899),
+            ),
+            SettingsSearchEntry(
+                "动态取色与减弱动效", "外观与动效 · Material You / 低配省电",
+                "动态 取色 动效 动画 减弱 流畅", SettingsSubPage.APPEARANCE, QingzhouIcons.Palette, Color(0xFFEC4899),
+            ),
+            SettingsSearchEntry(
+                "首页搜索框默认状态", "界面与交互 · 默认展开或折叠",
+                "搜索 首页 展开 折叠", SettingsSubPage.INTERACTION, QingzhouIcons.TouchApp, Color(0xFFF59E0B),
+            ),
+            SettingsSearchEntry(
+                "悬浮音频条停靠方向", "界面与交互 · 靠左 / 靠右贴边",
+                "音频 音乐 悬浮 播放条 停靠 左右", SettingsSubPage.INTERACTION, QingzhouIcons.TouchApp, Color(0xFFF59E0B),
+            ),
+            SettingsSearchEntry(
+                "常用目录退出直达首页", "界面与交互 · 收藏快捷返回",
+                "收藏 常用目录 返回 首页", SettingsSubPage.INTERACTION, QingzhouIcons.TouchApp, Color(0xFFF59E0B),
+            ),
+            SettingsSearchEntry(
+                "隐藏文件与默认视图", "浏览与后台 · 列表 / 宫格显示",
+                "隐藏 文件 视图 列表 宫格 方格", SettingsSubPage.BROWSING, QingzhouIcons.Tune, Color(0xFF3B82F6),
+            ),
+            SettingsSearchEntry(
+                "缩略图与后台保活", "浏览与后台 · 预览加速 / 后台传输",
+                "缩略图 预览 后台 保活 传输", SettingsSubPage.BROWSING, QingzhouIcons.Tune, Color(0xFF3B82F6),
+            ),
+            SettingsSearchEntry(
+                "媒体索引与缩略图预热", "存储与索引 · 立即刷新局域网索引",
+                "索引 预热 扫描 媒体 图片 视频", SettingsSubPage.STORAGE, QingzhouIcons.Storage, Color(0xFF10B981),
+            ),
+            SettingsSearchEntry(
+                "下载目录与清理缓存", "存储与索引 · 查看占用与清空缓存",
+                "下载 目录 缓存 清理 存储 空间", SettingsSubPage.STORAGE, QingzhouIcons.Storage, Color(0xFF10B981),
+            ),
+            SettingsSearchEntry(
+                "插件中心（Office / 压缩包）", "插件中心 · 安装、更新或卸载插件",
+                "插件 office word excel ppt 压缩包 zip rar 7z", SettingsSubPage.PLUGINS, QingzhouIcons.Extension, Color(0xFF8B5CF6),
+            ),
+            SettingsSearchEntry(
+                "检查更新、协议与新手引导", "关于 轻舟 · 版本号 / SMB2/3 / 重新引导",
+                "更新 版本 关于 协议 smb 引导 开源", SettingsSubPage.ABOUT, QingzhouIcons.Info, Color(0xFF6366F1),
+            ),
         )
     }
     val matches = remember(query) {
@@ -773,11 +794,8 @@ private fun SettingsSearchResultsList(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (matches.isEmpty()) {
-            Card(
+            QingzhouGlassCard(
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-                border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
@@ -788,11 +806,9 @@ private fun SettingsSearchResultsList(
                 )
             }
         } else {
-            Card(
+            val g = LocalQingzhouGlass.current
+            QingzhouGlassCard(
                 shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-                border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -808,7 +824,7 @@ private fun SettingsSearchResultsList(
                             HorizontalDivider(
                                 modifier = Modifier.padding(start = 68.dp, end = 16.dp),
                                 thickness = 0.6.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                                color = g.hairlineDivider,
                             )
                         }
                     }

@@ -34,21 +34,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.DragIndicator
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -79,9 +66,12 @@ import com.smbbrowser.app.ui.common.QingzhouPrimaryButton
 import com.smbbrowser.app.ui.common.QingzhouSwitch
 import com.smbbrowser.app.ui.common.QingzhouTextField
 import com.smbbrowser.app.ui.common.QingzhouTonalButton
+import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
+import com.smbbrowser.app.ui.theme.qingzhouGlassSurface
 import com.smbbrowser.app.ui.common.qingzhouBouncePress
 import com.smbbrowser.app.ui.common.LocalReduceMotion
 import kotlinx.coroutines.launch
+import com.smbbrowser.app.ui.common.QingzhouIcons
 
 @Composable
 internal fun ServerCard(
@@ -109,28 +99,33 @@ internal fun ServerCard(
         label = "server_expand_arrow_${server.id}",
     )
 
-    Card(
-        shape = RoundedCornerShape(22.dp),
-        border = BorderStroke(
-            width = when {
-                isDragging -> 1.2.dp
-                isExpanded -> 1.dp
-                else -> 0.6.dp
-            },
-            color = when {
-                isDragging -> MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
-                isExpanded -> MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-            },
-        ),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    val cardShape = RoundedCornerShape(22.dp)
+    val g = LocalQingzhouGlass.current
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .then(
                 if (!isExpanded) Modifier.qingzhouBouncePress(headerInteraction, pressedScale = 0.96f) else Modifier,
+            )
+            .qingzhouGlassSurface(
+                shape = cardShape,
+                elevated = isDragging || isExpanded,
+                borderWidth = when {
+                    isDragging -> 1.2.dp
+                    isExpanded -> 1.dp
+                    else -> 0.85.dp
+                },
+            )
+            .then(
+                if (isDragging || isExpanded) {
+                    Modifier.border(
+                        width = if (isDragging) 1.2.dp else 1.dp,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = if (isDragging) 0.68f else 0.38f),
+                        shape = cardShape,
+                    )
+                } else {
+                    Modifier
+                },
             )
             .then(
                 if (showDragHandle && !isExpanded) {
@@ -162,8 +157,8 @@ internal fun ServerCard(
                 .padding(start = 16.dp, top = 14.dp, bottom = 14.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-            val deviceAccent = if (isDark) Color(0xFF34D399) else Color(0xFF059669)
+            val isDark = g.isDark
+            val deviceAccent = if (isDark) Color(0xFF9BCEFF) else Color(0xFF1E4266)
             val iconShape = RoundedCornerShape(15.dp)
             Box(modifier = Modifier.size(48.dp)) {
                 Box(
@@ -182,7 +177,7 @@ internal fun ServerCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Dns,
+                        imageVector = QingzhouIcons.Server,
                         contentDescription = null,
                         tint = deviceAccent,
                         modifier = Modifier.size(24.dp),
@@ -309,7 +304,7 @@ internal fun ServerCard(
                                         color = MaterialTheme.colorScheme.error,
                                     )
                                     Icon(
-                                        imageVector = Icons.Rounded.Info,
+                                        imageVector = QingzhouIcons.Info,
                                         contentDescription = "查看协议详情",
                                         tint = MaterialTheme.colorScheme.error,
                                         modifier = Modifier.size(11.dp),
@@ -353,7 +348,7 @@ internal fun ServerCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.DragIndicator,
+                        imageVector = QingzhouIcons.DragIndicator,
                         contentDescription = "拖动排序",
                         tint = if (isDragging) {
                             MaterialTheme.colorScheme.primary
@@ -365,9 +360,9 @@ internal fun ServerCard(
                 }
             }
 
-            IconButton(onClick = onToggleExpand) {
+            QingzhouIconButton(onClick = onToggleExpand) {
                 Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    imageVector = QingzhouIcons.ChevronDown,
                     contentDescription = if (isExpanded) "收起编辑" else "展开编辑",
                     tint = if (isExpanded) {
                         MaterialTheme.colorScheme.primary
@@ -545,9 +540,9 @@ private fun InlineServerEditor(
                         label = "密码",
                         visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                         trailingIcon = {
-                            IconButton(onClick = { showPassword = !showPassword }) {
+                            QingzhouIconButton(onClick = { showPassword = !showPassword }) {
                                 Icon(
-                                    imageVector = if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                    imageVector = if (showPassword) QingzhouIcons.VisibilityOff else QingzhouIcons.Visibility,
                                     contentDescription = if (showPassword) "隐藏密码" else "显示密码",
                                 )
                             }
@@ -575,7 +570,7 @@ private fun InlineServerEditor(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.ErrorOutline,
+                            imageVector = QingzhouIcons.ErrorOutline,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(16.dp),
@@ -605,7 +600,7 @@ private fun InlineServerEditor(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(
-                            imageVector = if (ok) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
+                            imageVector = if (ok) QingzhouIcons.CheckCircle else QingzhouIcons.ErrorOutline,
                             contentDescription = null,
                             tint = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(16.dp),
@@ -631,7 +626,7 @@ private fun InlineServerEditor(
                     contentColor = MaterialTheme.colorScheme.error,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.DeleteOutline,
+                        imageVector = QingzhouIcons.Delete,
                         contentDescription = "删除设备",
                         modifier = Modifier.size(20.dp),
                     )

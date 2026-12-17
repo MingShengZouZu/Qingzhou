@@ -34,25 +34,13 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material.icons.rounded.FolderZip
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.PlayCircle
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -74,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.smbbrowser.app.BuildConfig
 import com.smbbrowser.app.R
 import com.smbbrowser.app.ui.common.LocalReduceMotion
 import com.smbbrowser.app.ui.common.QingzhouGhostButton
@@ -81,6 +70,9 @@ import com.smbbrowser.app.ui.common.QingzhouIconButton
 import com.smbbrowser.app.ui.common.QingzhouPrimaryButton
 import com.smbbrowser.app.ui.common.qingzhouDialogEnter
 import kotlinx.coroutines.launch
+import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.theme.qingzhouGlassSurface
+import com.smbbrowser.app.ui.common.QingzhouMediaIcons
 
 private enum class OnboardingStageType {
     BRAND_COVER,
@@ -141,6 +133,8 @@ private val ONBOARDING_SLIDES = listOf(
 @Composable
 fun OnboardingDialog(
     onFinish: () -> Unit,
+    promptDeviceSetup: Boolean = false,
+    onStartLanScan: () -> Unit = onFinish,
 ) {
     Dialog(
         onDismissRequest = onFinish,
@@ -152,6 +146,8 @@ fun OnboardingDialog(
     ) {
         OnboardingScreen(
             onFinish = onFinish,
+            promptDeviceSetup = promptDeviceSetup,
+            onStartLanScan = onStartLanScan,
             modifier = Modifier
                 .qingzhouDialogEnter()
                 .padding(horizontal = 20.dp, vertical = 20.dp)
@@ -164,6 +160,8 @@ fun OnboardingDialog(
 fun OnboardingScreen(
     onFinish: () -> Unit,
     modifier: Modifier = Modifier,
+    promptDeviceSetup: Boolean = false,
+    onStartLanScan: () -> Unit = onFinish,
 ) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val reduceMotion = LocalReduceMotion.current
@@ -180,18 +178,13 @@ fun OnboardingScreen(
     )
 
     val cardShape = RoundedCornerShape(32.dp)
-    val cardBg = if (isDark) Color(0xFF141922) else Color(0xFFFAFBFD)
 
-    Surface(
-        shape = cardShape,
-        color = cardBg,
-        border = BorderStroke(
-            width = 0.8.dp,
-            color = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFF0F172A).copy(alpha = 0.08f),
-        ),
-        shadowElevation = 4.dp,
-        modifier = modifier.fillMaxWidth(),
-    ) {
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .qingzhouGlassSurface(shape = cardShape, elevated = true, borderWidth = 0.9.dp),
+        ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             // Subtle atmospheric porcelain glow that shifts with the active slide accent
             Box(
@@ -269,7 +262,7 @@ fun OnboardingScreen(
                         size = 32.dp,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Close,
+                            imageVector = QingzhouIcons.Close,
                             contentDescription = "关闭引导",
                             modifier = Modifier.size(18.dp),
                         )
@@ -286,125 +279,11 @@ fun OnboardingScreen(
                         .fillMaxWidth()
                         .height(354.dp),
                 ) { page ->
-                    val slide = ONBOARDING_SLIDES[page]
-                    val accent = if (isDark) slide.accentDark else slide.accentLight
-                    val isCover = slide.stageType == OnboardingStageType.BRAND_COVER
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 2.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        // Bespoke hero visual stage
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(172.dp)
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(
-                                    Brush.verticalGradient(
-                                        colors = listOf(
-                                            accent.copy(alpha = if (isDark) 0.14f else 0.09f),
-                                            if (isDark) Color(0xFF1A2230).copy(alpha = 0.72f) else Color.White.copy(alpha = 0.74f),
-                                        ),
-                                    ),
-                                )
-                                .border(
-                                    width = 0.7.dp,
-                                    color = accent.copy(alpha = if (isDark) 0.24f else 0.18f),
-                                    shape = RoundedCornerShape(24.dp),
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            when (slide.stageType) {
-                                OnboardingStageType.BRAND_COVER -> BrandCoverMiniStage(
-                                    accent = accent,
-                                    isDark = isDark,
-                                    reduceMotion = reduceMotion,
-                                )
-                                OnboardingStageType.SMB_CONNECT -> SmbConnectMiniStage(
-                                    accent = accent,
-                                    isDark = isDark,
-                                    reduceMotion = reduceMotion,
-                                )
-                                OnboardingStageType.INTERACTION -> InteractionMiniStage(
-                                    accent = accent,
-                                    isDark = isDark,
-                                    reduceMotion = reduceMotion,
-                                )
-                                OnboardingStageType.MODULAR_PREVIEW -> ModularPreviewMiniStage(
-                                    accent = accent,
-                                    isDark = isDark,
-                                    reduceMotion = reduceMotion,
-                                )
-                            }
-                        }
-
-                        Spacer(Modifier.height(16.dp))
-
-                        Surface(
-                            shape = CircleShape,
-                            color = accent.copy(alpha = 0.12f),
-                        ) {
-                            Text(
-                                text = slide.tag,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = accent,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-                            )
-                        }
-
-                        Spacer(Modifier.height(9.dp))
-
-                        Text(
-                            text = slide.title,
-                            style = if (isCover) {
-                                MaterialTheme.typography.headlineSmall
-                            } else {
-                                MaterialTheme.typography.titleLarge
-                            },
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                        )
-
-                        Spacer(Modifier.height(7.dp))
-
-                        Text(
-                            text = slide.subtitle,
-                            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            minLines = 3,
-                            maxLines = 3,
-                            modifier = Modifier.padding(horizontal = 6.dp),
-                        )
-
-                        Spacer(Modifier.height(12.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                        ) {
-                            slide.highlights.forEach { label ->
-                                Surface(
-                                    shape = CircleShape,
-                                    color = if (isDark) Color.White.copy(alpha = 0.06f) else Color(0xFF0F172A).copy(alpha = 0.045f),
-                                    border = BorderStroke(
-                                        0.5.dp,
-                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-                                    ),
-                                ) {
-                                    Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    OnboardingSlidePage(
+                        slide = ONBOARDING_SLIDES[page],
+                        isDark = isDark,
+                        reduceMotion = reduceMotion,
+                    )
                 }
 
                 Spacer(Modifier.height(14.dp))
@@ -441,39 +320,118 @@ fun OnboardingScreen(
                 Spacer(Modifier.height(18.dp))
 
                 // Fixed-geometry action bar (zero horizontal button shift)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                OnboardingActionBar(
+                    isFirstPage = isFirstPage,
+                    isLastPage = isLastPage,
+                    promptDeviceSetup = promptDeviceSetup,
+                    onFinish = onFinish,
+                    onStartLanScan = onStartLanScan,
+                    onPrev = {
+                        scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+                    },
+                    onNext = {
+                        scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+                    },
+                )
+            }
+        }
+    }
+    }
+}
+
+@Composable
+private fun OnboardingSlidePage(
+    slide: OnboardingSlide,
+    isDark: Boolean,
+    reduceMotion: Boolean,
+) {
+    val accent = if (isDark) slide.accentDark else slide.accentLight
+    val isCover = slide.stageType == OnboardingStageType.BRAND_COVER
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(172.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            accent.copy(alpha = if (isDark) 0.14f else 0.09f),
+                            if (isDark) Color(0xFF1A2230).copy(alpha = 0.72f) else Color.White.copy(alpha = 0.74f),
+                        ),
+                    ),
+                )
+                .border(
+                    width = 0.7.dp,
+                    color = accent.copy(alpha = if (isDark) 0.24f else 0.18f),
+                    shape = RoundedCornerShape(24.dp),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            when (slide.stageType) {
+                OnboardingStageType.BRAND_COVER -> BrandCoverMiniStage(accent, isDark, reduceMotion)
+                OnboardingStageType.SMB_CONNECT -> SmbConnectMiniStage(accent, isDark, reduceMotion)
+                OnboardingStageType.INTERACTION -> InteractionMiniStage(accent, isDark, reduceMotion)
+                OnboardingStageType.MODULAR_PREVIEW -> ModularPreviewMiniStage(accent, isDark, reduceMotion)
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        Surface(shape = CircleShape, color = accent.copy(alpha = 0.12f)) {
+            Text(
+                text = slide.tag,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = accent,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+            )
+        }
+
+        Spacer(Modifier.height(9.dp))
+
+        Text(
+            text = slide.title,
+            style = if (isCover) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+        )
+
+        Spacer(Modifier.height(7.dp))
+
+        Text(
+            text = slide.subtitle,
+            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            minLines = 3,
+            maxLines = 3,
+            modifier = Modifier.padding(horizontal = 6.dp),
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        ) {
+            slide.highlights.forEach { label ->
+                Surface(
+                    shape = CircleShape,
+                    color = if (isDark) Color.White.copy(alpha = 0.06f) else Color(0xFF0F172A).copy(alpha = 0.045f),
+                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
                 ) {
-                    QingzhouGhostButton(
-                        text = if (isFirstPage) "跳过" else "上一步",
-                        onClick = {
-                            if (isFirstPage) {
-                                onFinish()
-                            } else {
-                                scope.launch {
-                                    pagerState.animateScrollToPage(pagerState.currentPage - 1)
-                                }
-                            }
-                        },
-                        contentPadding = PaddingValues(horizontal = 4.dp),
-                        height = 44.dp,
-                        modifier = Modifier.width(68.dp),
-                    )
-                    QingzhouPrimaryButton(
-                        text = if (isLastPage) "开启轻舟之旅" else "下一步",
-                        onClick = {
-                            if (isLastPage) {
-                                onFinish()
-                            } else {
-                                scope.launch {
-                                    pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                                }
-                            }
-                        },
-                        trailingIcon = if (!isLastPage) Icons.AutoMirrored.Rounded.ArrowForward else null,
-                        modifier = Modifier.weight(1f),
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                     )
                 }
             }
@@ -481,8 +439,58 @@ fun OnboardingScreen(
     }
 }
 
+@Suppress("LongParameterList")
+@Composable
+private fun OnboardingActionBar(
+    isFirstPage: Boolean,
+    isLastPage: Boolean,
+    promptDeviceSetup: Boolean,
+    onFinish: () -> Unit,
+    onStartLanScan: () -> Unit,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+) {
+    val showSetupActions = isLastPage && promptDeviceSetup
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        QingzhouGhostButton(
+            text = when {
+                isFirstPage -> "跳过"
+                showSetupActions -> "稍后配置"
+                else -> "上一步"
+            },
+            onClick = {
+                if (isFirstPage || showSetupActions) onFinish() else onPrev()
+            },
+            contentPadding = PaddingValues(horizontal = 4.dp),
+            height = 44.dp,
+            modifier = Modifier.width(if (showSetupActions) 78.dp else 68.dp),
+        )
+        QingzhouPrimaryButton(
+            text = when {
+                showSetupActions -> "扫描局域网设备"
+                isLastPage -> "开启轻舟之旅"
+                else -> "下一步"
+            },
+            onClick = {
+                when {
+                    showSetupActions -> onStartLanScan()
+                    isLastPage -> onFinish()
+                    else -> onNext()
+                }
+            },
+            leadingIcon = if (showSetupActions) QingzhouIcons.Radar else null,
+            trailingIcon = if (!isLastPage) QingzhouIcons.ArrowForward else null,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
 /**
- * Slide 1 hero stage: Centered Qingzhou emblem with serene breathing porcelain halo + v2.0 mark.
+ * Slide 1 hero stage: Centered Qingzhou emblem with serene breathing porcelain halo + dynamic version mark.
  */
 @Composable
 private fun BrandCoverMiniStage(
@@ -543,7 +551,9 @@ private fun BrandCoverMiniStage(
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.ic_brand_logo),
+                        painter = painterResource(
+                            id = com.smbbrowser.app.ui.theme.qingzhouBrandLogoRes(isDark),
+                        ),
                         contentDescription = "轻舟图标",
                         modifier = Modifier
                             .size(64.dp)
@@ -558,7 +568,7 @@ private fun BrandCoverMiniStage(
                 border = BorderStroke(0.6.dp, accent.copy(alpha = 0.22f)),
             ) {
                 Text(
-                    text = "Qingzhou · v2.0",
+                    text = "Qingzhou · v${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.labelSmall,
                     color = accent,
                     fontWeight = FontWeight.SemiBold,
@@ -629,7 +639,7 @@ private fun SmbConnectMiniStage(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Dns,
+                        imageVector = QingzhouIcons.Server,
                         contentDescription = null,
                         tint = accent,
                         modifier = Modifier.size(22.dp),
@@ -733,13 +743,13 @@ private fun InteractionMiniStage(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Search,
+                        imageVector = QingzhouIcons.Search,
                         contentDescription = null,
                         tint = accent,
                         modifier = Modifier.size(16.dp),
                     )
                     Icon(
-                        imageVector = Icons.Rounded.SwapVert,
+                        imageVector = QingzhouIcons.SwapVert,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(16.dp),
@@ -769,7 +779,7 @@ private fun InteractionMiniStage(
                         .clip(CircleShape)
                         .background(accent.copy(alpha = if (isDark) 0.24f else 0.14f)),
                 )
-                val icons = listOf(Icons.Rounded.Home, Icons.Rounded.Dns, Icons.Rounded.Settings)
+                val icons = listOf(QingzhouIcons.Home, QingzhouIcons.Server, QingzhouIcons.Settings)
                 val labels = listOf("首页", "设备", "设置")
                 Row(
                     modifier = Modifier.fillMaxSize(),
@@ -828,10 +838,10 @@ private fun ModularPreviewMiniStage(
 
     val tileBg = if (isDark) Color(0xFF1F2735) else Color.White
     val mediaItems: List<Triple<ImageVector, String, Color>> = listOf(
-        Triple(Icons.Rounded.Image, "图片", if (isDark) Color(0xFF34D399) else Color(0xFF059669)),
-        Triple(Icons.Rounded.PlayCircle, "视频", if (isDark) Color(0xFFFB7185) else Color(0xFFE11D48)),
-        Triple(Icons.Rounded.Description, "文档", if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB)),
-        Triple(Icons.Rounded.MusicNote, "音频", if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)),
+        Triple(QingzhouIcons.Image, "图片", if (isDark) Color(0xFF34D399) else Color(0xFF059669)),
+        Triple(QingzhouMediaIcons.PlayCircle, "视频", if (isDark) Color(0xFFFB7185) else Color(0xFFE11D48)),
+        Triple(QingzhouIcons.Document, "文档", if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB)),
+        Triple(QingzhouIcons.Audio, "音频", if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)),
     )
 
     Column(
@@ -889,13 +899,13 @@ private fun ModularPreviewMiniStage(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MiniPluginBadge(
-                icon = Icons.Rounded.Extension,
+                icon = QingzhouIcons.Extension,
                 label = "Office 办公插件",
                 tint = accent,
                 bg = tileBg,
             )
             MiniPluginBadge(
-                icon = Icons.Rounded.FolderZip,
+                icon = QingzhouIcons.Archive,
                 label = "多格式压缩插件",
                 tint = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706),
                 bg = tileBg,

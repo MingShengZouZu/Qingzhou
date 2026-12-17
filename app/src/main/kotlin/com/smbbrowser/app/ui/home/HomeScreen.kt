@@ -10,7 +10,10 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,20 +35,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ViewList
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.smbbrowser.app.ui.common.QingzhouIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -65,6 +59,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -99,6 +94,9 @@ import com.smbbrowser.app.ui.common.qingzhouBouncePress
 import com.smbbrowser.app.ui.common.qingzhouStaggerEntrance
 import java.util.EnumMap
 import kotlinx.coroutines.delay
+import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
+import com.smbbrowser.app.ui.theme.qingzhouGlassSurface
 
 @Suppress("CyclomaticComplexMethod")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -336,8 +334,9 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(9.dp),
                                 modifier = Modifier.collapsingTopBarTitle(collapseProvider),
                             ) {
+                                val homeLogoId = com.smbbrowser.app.ui.theme.qingzhouBrandLogoRes(LocalQingzhouGlass.current.isDark)
                                 Image(
-                                    painter = painterResource(id = R.drawable.ic_brand_logo),
+                                    painter = painterResource(id = homeLogoId),
                                     contentDescription = "轻舟图标",
                                     modifier = Modifier
                                         .size(28.dp)
@@ -356,18 +355,18 @@ fun HomeScreen(
                         if (!useExternalTopActionPill && !(!searchExpandedByDefault && inlineSearchActive)) {
                             AiryTopActionPill {
                                 if (!searchExpandedByDefault) {
-                                    IconButton(
+                                    QingzhouIconButton(
                                         onClick = { setInlineSearchActive(true) },
                                         modifier = Modifier.size(38.dp),
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Rounded.Search,
+                                            imageVector = QingzhouIcons.Search,
                                             contentDescription = "搜索文件",
                                             modifier = Modifier.size(20.dp),
                                         )
                                     }
                                 }
-                                IconButton(
+                                QingzhouIconButton(
                                     onClick = onOpenTransfers,
                                     modifier = Modifier.size(38.dp),
                                 ) {
@@ -379,7 +378,7 @@ fun HomeScreen(
                                         },
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Rounded.SwapVert,
+                                            imageVector = QingzhouIcons.SwapVert,
                                             contentDescription = "传输面板",
                                             modifier = Modifier.size(20.dp),
                                         )
@@ -435,31 +434,38 @@ fun HomeScreen(
                             .padding(horizontal = 2.dp)
                             .qingzhouStaggerEntrance(entranceStarted, index = 0, coldStartFinished = coldStartFinished, scrollDirection = scrollDirection),
                     ) {
-                        val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                        val g = LocalQingzhouGlass.current
+                        val isDark = g.isDark
                         val badge = remember(servers, serverProtocols) { resolveHomeDeviceBadge(servers, serverProtocols) }
                         val dotColor = when (badge.tone) {
                             HomeDeviceBadgeTone.ALL_ONLINE -> if (isDark) Color(0xFF34D399) else Color(0xFF10B981)
                             HomeDeviceBadgeTone.PARTIAL_OFFLINE -> if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
-                            HomeDeviceBadgeTone.ALL_OFFLINE -> if (isDark) Color(0xFFF87171) else Color(0xFFDC2626)
+                            HomeDeviceBadgeTone.ALL_OFFLINE -> if (isDark) Color(0xFFF59AB0) else Color(0xFFC44E67)
                             else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
                         }
-                        Surface(
-                            onClick = onGoToDevicesTab,
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = if (isDark) 0.85f else 0.92f),
-                            border = BorderStroke(
-                                0.5.dp,
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-                            ),
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(Brush.verticalGradient(listOf(g.pillTop, g.pillBottom)), CircleShape)
+                                .border(0.75.dp, Brush.linearGradient(listOf(g.rimStart, g.rimMid, g.rimEnd)), CircleShape)
+                                .clickable(onClick = onGoToDevicesTab),
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.5.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(6.dp)
+                                        .size(6.5.dp)
+                                        .drawBehind {
+                                            if (isDark && badge.tone == HomeDeviceBadgeTone.ALL_ONLINE) {
+                                                drawCircle(
+                                                    brush = Brush.radialGradient(listOf(dotColor.copy(alpha = 0.55f), Color.Transparent)),
+                                                    radius = size.maxDimension * 1.4f,
+                                                )
+                                            }
+                                        }
                                         .clip(CircleShape)
                                         .background(dotColor),
                                 )
@@ -493,11 +499,10 @@ fun HomeScreen(
                 if (searchResults != null) {
                     if (searchResults.isEmpty) {
                         item(key = "search_empty") {
-                            Surface(
-                                shape = RoundedCornerShape(20.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-                                modifier = Modifier.fillMaxWidth(),
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .qingzhouGlassSurface(shape = RoundedCornerShape(20.dp)),
                             ) {
                                 Column(
                                     modifier = Modifier
@@ -506,7 +511,7 @@ fun HomeScreen(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Search,
+                                        imageVector = QingzhouIcons.Search,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
                                         modifier = Modifier.size(36.dp),
@@ -526,12 +531,11 @@ fun HomeScreen(
                                 HomeSectionHeader(title = "设备 (${searchResults.servers.size})")
                             }
                             items(searchResults.servers, key = { "sr_srv_${it.id}" }) { srv ->
-                                Surface(
-                                    onClick = { onOpenServer(srv) },
-                                    shape = RoundedCornerShape(18.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                    border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-                                    modifier = Modifier.fillMaxWidth(),
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .qingzhouGlassSurface(shape = RoundedCornerShape(18.dp))
+                                        .clickable { onOpenServer(srv) },
                                 ) {
                                     Row(
                                         modifier = Modifier
@@ -540,7 +544,7 @@ fun HomeScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Rounded.Dns,
+                                            imageVector = QingzhouIcons.Server,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(22.dp),
@@ -601,83 +605,63 @@ fun HomeScreen(
                                 QuickMediaType.entries.forEach { type ->
                                     val pressSource = remember { MutableInteractionSource() }
                                     val count = mediaCounts[type] ?: 0
-                                    val isDarkCard = MaterialTheme.colorScheme.background.luminance() < 0.5f
-                                    val cardAccent = categoryAccentColor(type, isDarkCard)
+                                    val g = LocalQingzhouGlass.current
+                                    val cardAccent = categoryAccentColor(type, g.isDark)
                                     val cardShape = RoundedCornerShape(22.dp)
-                                    Surface(
-                                        onClick = { onActiveCategorySheetChange(type) },
-                                        interactionSource = pressSource,
-                                        shape = cardShape,
-                                        color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(
-                                            alpha = if (isDarkCard) 0.88f else 0.92f,
-                                        ),
-                                        border = BorderStroke(
-                                            0.6.dp,
-                                            cardAccent.copy(alpha = if (isDarkCard) 0.20f else 0.16f),
-                                        ),
+                                    Box(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .qingzhouBouncePress(pressSource, pressedScale = 0.93f),
+                                            .qingzhouBouncePress(pressSource, pressedScale = 0.93f)
+                                            .qingzhouGlassSurface(
+                                                shape = cardShape,
+                                                borderWidth = 0.85.dp,
+                                                accentHalo = cardAccent,
+                                            )
+                                            .clickable(
+                                                interactionSource = pressSource,
+                                                indication = LocalIndication.current,
+                                                onClick = { onActiveCategorySheetChange(type) },
+                                            ),
                                     ) {
-                                        Box(
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .background(
-                                                    Brush.verticalGradient(
-                                                        colors = listOf(
-                                                            cardAccent.copy(alpha = if (isDarkCard) 0.10f else 0.06f),
-                                                            Color.Transparent,
-                                                        ),
-                                                    ),
-                                                ),
+                                                .padding(vertical = 13.dp, horizontal = 4.dp),
                                         ) {
-                                            Column(
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(vertical = 12.dp, horizontal = 4.dp),
-                                            ) {
-                                                QuickMediaDuotoneIcon(
-                                                    type = type,
-                                                    modifier = Modifier.size(40.dp),
-                                                )
-                                                Spacer(Modifier.height(7.dp))
-                                                Text(
-                                                    text = type.label,
-                                                    style = MaterialTheme.typography.labelMedium.copy(
-                                                        fontWeight = FontWeight.SemiBold,
-                                                    ),
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                    maxLines = 1,
-                                                )
-                                                Spacer(Modifier.height(4.dp))
-                                                Surface(
-                                                    shape = CircleShape,
-                                                    color = cardAccent.copy(alpha = if (isDarkCard) 0.14f else 0.09f),
-                                                ) {
-                                                    Text(
-                                                        text = if (count > 0) "$count" else "浏览",
-                                                        style = MaterialTheme.typography.labelSmall.copy(
-                                                            fontSize = 10.sp,
-                                                            fontWeight = FontWeight.Medium,
-                                                            fontFeatureSettings = "tnum",
-                                                        ),
-                                                        color = cardAccent.copy(alpha = if (isDarkCard) 0.92f else 0.85f),
-                                                        maxLines = 1,
-                                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
-                                                    )
-                                                }
-                                            }
+                                            QuickMediaDuotoneIcon(
+                                                type = type,
+                                                modifier = Modifier.size(30.dp),
+                                            )
+                                            Spacer(Modifier.height(7.dp))
+                                            Text(
+                                                text = type.label,
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    fontWeight = FontWeight.SemiBold,
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                            )
+                                            Spacer(Modifier.height(2.dp))
+                                            Text(
+                                                text = if (count > 0) "$count" else "浏览",
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontSize = 10.5.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    fontFeatureSettings = "tnum",
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                                                maxLines = 1,
+                                            )
                                         }
                                     }
                                 }
                             }
                             AnimatedVisibility(visible = prewarmStatus.isRunning) {
-                                Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                                    modifier = Modifier.fillMaxWidth(),
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .qingzhouGlassSurface(shape = RoundedCornerShape(14.dp)),
                                 ) {
                                     val reduceMotion = LocalReduceMotion.current
                                     val dotAlpha = if (reduceMotion) {
@@ -788,9 +772,9 @@ fun HomeScreen(
                                     ) {
                                         Icon(
                                             imageVector = if (favoritesGridMode) {
-                                                Icons.AutoMirrored.Rounded.ViewList
+                                                QingzhouIcons.ViewList
                                             } else {
-                                                Icons.Rounded.GridView
+                                                QingzhouIcons.GridView
                                             },
                                             contentDescription = if (favoritesGridMode) "切换为列表视图" else "切换为方格视图",
                                             modifier = Modifier.size(16.dp),
@@ -876,9 +860,9 @@ fun HomeScreen(
                                     ) {
                                         Icon(
                                             imageVector = if (recentGridMode) {
-                                                Icons.AutoMirrored.Rounded.ViewList
+                                                QingzhouIcons.ViewList
                                             } else {
-                                                Icons.Rounded.GridView
+                                                QingzhouIcons.GridView
                                             },
                                             contentDescription = if (recentGridMode) "切换为列表视图" else "切换为方格视图",
                                             modifier = Modifier.size(16.dp),
@@ -890,7 +874,7 @@ fun HomeScreen(
                                     active = !recentVisible,
                                 ) {
                                     Icon(
-                                        imageVector = if (recentVisible) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
+                                        imageVector = if (recentVisible) QingzhouIcons.Visibility else QingzhouIcons.VisibilityOff,
                                         contentDescription = if (recentVisible) "隐藏最近访问" else "显示最近访问",
                                         modifier = Modifier.size(16.dp),
                                     )
@@ -902,14 +886,12 @@ fun HomeScreen(
                     if (recentVisible) {
                         if (validRecentFiles.isEmpty()) {
                             item(key = "home_recent_empty") {
-                                Surface(
-                                    onClick = onGoToDevicesTab,
-                                    shape = RoundedCornerShape(18.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                    border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                                Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .qingzhouStaggerEntrance(entranceStarted, index = recentGroupIndex, coldStartFinished = coldStartFinished, scrollDirection = scrollDirection),
+                                        .qingzhouStaggerEntrance(entranceStarted, index = recentGroupIndex, coldStartFinished = coldStartFinished, scrollDirection = scrollDirection)
+                                        .qingzhouGlassSurface(shape = RoundedCornerShape(18.dp))
+                                        .clickable(onClick = onGoToDevicesTab),
                                 ) {
                                     Row(
                                         modifier = Modifier
@@ -918,7 +900,7 @@ fun HomeScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Rounded.Dns,
+                                            imageVector = QingzhouIcons.Server,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(22.dp),
@@ -1002,7 +984,7 @@ fun HomeScreen(
                                 active = !memoriesVisible,
                             ) {
                                 Icon(
-                                    imageVector = if (memoriesVisible) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
+                                    imageVector = if (memoriesVisible) QingzhouIcons.Visibility else QingzhouIcons.VisibilityOff,
                                     contentDescription = if (memoriesVisible) "隐藏回忆" else "显示回忆",
                                     modifier = Modifier.size(16.dp),
                                 )
@@ -1014,12 +996,11 @@ fun HomeScreen(
                         item(key = "home_memories_content") {
                             Box(modifier = Modifier.qingzhouStaggerEntrance(entranceStarted, index = memoriesGroupIndex, coldStartFinished = coldStartFinished, scrollDirection = scrollDirection)) {
                             if (memories.isEmpty()) {
-                                Surface(
-                                    onClick = onGoToDevicesTab,
-                                    shape = RoundedCornerShape(20.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                    border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-                                    modifier = Modifier.fillMaxWidth(),
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .qingzhouGlassSurface(shape = RoundedCornerShape(20.dp))
+                                        .clickable(onClick = onGoToDevicesTab),
                                 ) {
                                     Column(
                                         modifier = Modifier
@@ -1096,13 +1077,14 @@ private fun HomeExpandedSearchBar(
     onQueryChange: (String) -> Unit,
     onClear: () -> Unit,
 ) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+    val g = LocalQingzhouGlass.current
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(46.dp),
+            .height(46.dp)
+            .clip(CircleShape)
+            .background(Brush.verticalGradient(listOf(g.pillTop, g.pillBottom)), CircleShape)
+            .border(0.8.dp, Brush.linearGradient(listOf(g.rimStart, g.rimMid, g.rimEnd)), CircleShape),
     ) {
         Row(
             modifier = Modifier
@@ -1111,7 +1093,7 @@ private fun HomeExpandedSearchBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Rounded.Search,
+                imageVector = QingzhouIcons.Search,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
@@ -1137,9 +1119,9 @@ private fun HomeExpandedSearchBar(
                 )
             }
             if (query.isNotEmpty()) {
-                IconButton(onClick = onClear, modifier = Modifier.size(28.dp)) {
+                QingzhouIconButton(onClick = onClear, modifier = Modifier.size(28.dp)) {
                     Icon(
-                        imageVector = Icons.Rounded.Close,
+                        imageVector = QingzhouIcons.Close,
                         contentDescription = "清空搜索",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(17.dp),

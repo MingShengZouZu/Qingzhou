@@ -1,0 +1,104 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Night Foreground: Moonlit Snow-Crystal Twin-Sail Skiff & Rose-Plum Starlight (inside 66dp safe zone) -->
+    <!-- Soft plum-rose ambient halo -->
+    <path android:pathData="M72.6,31.2m-10,0a10,10 0,1 1,20 0a10,10 0,1 1,-20 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="72.6"
+                android:centerY="31.2"
+                android:gradientRadius="10"
+                android:type="radial">
+                <item android:color="#73F68CA9" android:offset="0.0" />
+                <item android:color="#00F68CA9" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Drifting plum-blossom rose star -->
+    <path
+        android:fillColor="#FFF8A4BC"
+        android:pathData="M72.6,27.8C73.7,29.8 74.6,30.5 76.0,31.2C74.6,31.9 73.7,32.6 72.6,34.6C71.5,32.6 70.6,31.9 69.2,31.2C70.6,30.5 71.5,29.8 72.6,27.8Z" />
+
+    <!-- Aft translucent moonlit sapphire glass sail -->
+    <path
+        android:pathData="M57.3,33.6C65.1,38.7 71.8,46.7 75.3,55.0C75.7,56.1 74.9,57.2 73.7,57.1C67.8,56.5 61.9,56.0 57.3,55.9Z"
+        android:strokeWidth="0.85"
+        android:strokeColor="#85D8EEFF"
+        android:strokeLineJoin="round">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="56"
+                android:startY="32"
+                android:endX="76"
+                android:endY="57"
+                android:type="linear">
+                <item android:color="#8FB8E0FF" android:offset="0.0" />
+                <item android:color="#3D69AEF8" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Main luminous snow-porcelain curved sail -->
+    <path android:pathData="M53.5,24.8C53.5,23.7 52.0,23.4 51.3,24.2C42.1,34.2 34.8,44.5 30.8,55.5C30.4,56.6 31.3,57.8 32.5,57.6C40.0,56.6 47.0,56.1 53.5,56.0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="34"
+                android:startY="24"
+                android:endX="54"
+                android:endY="57"
+                android:type="linear">
+                <item android:color="#FAFFFFFF" android:offset="0.0" />
+                <item android:color="#DBD6EAFF" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Frosted crescent skiff hull -->
+    <path android:pathData="M25.2,60.6C36.6,62.9 71.4,62.9 82.8,59.7C83.8,59.4 84.5,60.5 83.8,61.3C77.1,70.0 66.2,73.7 54.0,73.7C41.8,73.7 31.0,70.0 24.3,62.0C23.7,61.2 24.3,60.4 25.2,60.6Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="25"
+                android:startY="60"
+                android:endX="83"
+                android:endY="74"
+                android:type="linear">
+                <item android:color="#F7F7FBFF" android:offset="0.0" />
+                <item android:color="#E6DDEEFF" android:offset="0.55" />
+                <item android:color="#C7B4D7FA" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Crisp moonlight specular glint along upper deck -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M28.2,61.3C39.2,63.2 68.8,63.2 80.2,60.6"
+        android:strokeWidth="0.95"
+        android:strokeColor="#B8FFFFFF"
+        android:strokeLineCap="round" />
+
+    <!-- Moonlit water ripple -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M34.0,79.6Q54,84.4 74.0,79.6"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="33"
+                android:startY="81"
+                android:endX="75"
+                android:endY="81"
+                android:type="linear">
+                <item android:color="#009ACFFF" android:offset="0.0" />
+                <item android:color="#B8BCE2FF" android:offset="0.28" />
+                <item android:color="#E6E6F4FF" android:offset="0.50" />
+                <item android:color="#B8BCE2FF" android:offset="0.72" />
+                <item android:color="#009ACFFF" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

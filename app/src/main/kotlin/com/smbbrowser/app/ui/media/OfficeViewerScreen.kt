@@ -27,26 +27,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Slideshow
-import androidx.compose.material.icons.rounded.TextDecrease
-import androidx.compose.material.icons.rounded.TextIncrease
-import androidx.compose.material3.CircularProgressIndicator
+import com.smbbrowser.app.ui.common.QingzhouSpinner
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.smbbrowser.app.ui.common.QingzhouIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -85,6 +70,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.common.QingzhouMediaIcons
 
 /**
  * In-app Office viewer rendered seamlessly inside Qingzhou Core,
@@ -196,43 +183,43 @@ fun OfficeViewerScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onClose) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
+                    QingzhouIconButton(onClick = onClose) {
+                        Icon(QingzhouIcons.ArrowBack, contentDescription = "返回")
                     }
                 },
                 actions = {
                     when (val doc = parsedDoc) {
                         is PluginOfficeDocument.Word -> {
-                            IconButton(
+                            QingzhouIconButton(
                                 onClick = { wordFontScale = (wordFontScale - 10).coerceAtLeast(80) },
                                 enabled = wordFontScale > 80,
                             ) {
-                                Icon(Icons.Rounded.TextDecrease, contentDescription = "缩小字号")
+                                Icon(QingzhouMediaIcons.TextDecrease, contentDescription = "缩小字号")
                             }
-                            IconButton(
+                            QingzhouIconButton(
                                 onClick = { wordFontScale = (wordFontScale + 10).coerceAtMost(150) },
                                 enabled = wordFontScale < 150,
                             ) {
-                                Icon(Icons.Rounded.TextIncrease, contentDescription = "放大字号")
+                                Icon(QingzhouMediaIcons.TextIncrease, contentDescription = "放大字号")
                             }
                         }
                         is PluginOfficeDocument.Spreadsheet -> {
                             if (doc.isCsv && onEditAsText != null) {
-                                IconButton(onClick = onEditAsText) {
-                                    Icon(Icons.Rounded.Edit, contentDescription = "文本编辑")
+                                QingzhouIconButton(onClick = onEditAsText) {
+                                    Icon(QingzhouIcons.Edit, contentDescription = "文本编辑")
                                 }
                             }
-                            IconButton(onClick = {
+                            QingzhouIconButton(onClick = {
                                 showExcelSearch = !showExcelSearch
                                 if (!showExcelSearch) excelSearchQuery = ""
                             }) {
-                                Icon(Icons.Rounded.Search, contentDescription = "表内搜索")
+                                Icon(QingzhouIcons.Search, contentDescription = "表内搜索")
                             }
                         }
                         is PluginOfficeDocument.Presentation -> {
-                            IconButton(onClick = { pptOutlineMode = !pptOutlineMode }) {
+                            QingzhouIconButton(onClick = { pptOutlineMode = !pptOutlineMode }) {
                                 Icon(
-                                    imageVector = if (pptOutlineMode) Icons.Rounded.Slideshow else Icons.AutoMirrored.Rounded.FormatListBulleted,
+                                    imageVector = if (pptOutlineMode) QingzhouMediaIcons.Slideshow else QingzhouMediaIcons.ListBulleted,
                                     contentDescription = if (pptOutlineMode) "切回幻灯片画布" else "大纲视图",
                                 )
                             }
@@ -240,12 +227,12 @@ fun OfficeViewerScreen(
                         else -> Unit
                     }
                     if (cachedFile != null) {
-                        IconButton(onClick = openExternal) {
-                            Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = "用其他应用打开")
+                        QingzhouIconButton(onClick = openExternal) {
+                            Icon(QingzhouIcons.OpenInNew, contentDescription = "用其他应用打开")
                         }
                     }
-                    IconButton(onClick = onDownload) {
-                        Icon(Icons.Rounded.Download, contentDescription = "下载")
+                    QingzhouIconButton(onClick = onDownload) {
+                        Icon(QingzhouIcons.Download, contentDescription = "下载")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -265,7 +252,7 @@ fun OfficeViewerScreen(
                         modifier = Modifier.align(Alignment.Center),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        CircularProgressIndicator()
+                        QingzhouSpinner(size = 34.dp, strokeWidth = 3.dp)
                         Spacer(Modifier.height(12.dp))
                         Text(
                             text = "正在解析办公文档…",
@@ -350,7 +337,7 @@ fun OfficeViewerScreen(
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f),
                                     )
-                                    IconButton(
+                                    QingzhouIconButton(
                                         onClick = {
                                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                             cm?.setPrimaryClip(ClipData.newPlainText(selectedCellRef ?: "cell", selectedCellText))
@@ -358,13 +345,13 @@ fun OfficeViewerScreen(
                                         },
                                         modifier = Modifier.size(32.dp),
                                     ) {
-                                        Icon(Icons.Rounded.ContentCopy, contentDescription = "复制单元格", modifier = Modifier.size(18.dp))
+                                        Icon(QingzhouIcons.Copy, contentDescription = "复制单元格", modifier = Modifier.size(18.dp))
                                     }
-                                    IconButton(
+                                    QingzhouIconButton(
                                         onClick = { selectedCellRef = null },
                                         modifier = Modifier.size(32.dp),
                                     ) {
-                                        Icon(Icons.Rounded.Close, contentDescription = "关闭", modifier = Modifier.size(18.dp))
+                                        Icon(QingzhouIcons.Close, contentDescription = "关闭", modifier = Modifier.size(18.dp))
                                     }
                                 }
                             }
@@ -501,22 +488,22 @@ fun OfficeViewerScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                     ) {
-                                        IconButton(
+                                        QingzhouIconButton(
                                             onClick = { if (safeIdx > 0) activeSlideIndex = safeIdx - 1 },
                                             enabled = safeIdx > 0,
                                         ) {
-                                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "上一页")
+                                            Icon(QingzhouIcons.ChevronLeft, contentDescription = "上一页")
                                         }
                                         Text(
                                             text = "第 ${safeIdx + 1} / ${pres.slides.size} 页 · 双指可缩放",
                                             style = MaterialTheme.typography.labelMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
-                                        IconButton(
+                                        QingzhouIconButton(
                                             onClick = { if (safeIdx < pres.slides.lastIndex) activeSlideIndex = safeIdx + 1 },
                                             enabled = safeIdx < pres.slides.lastIndex,
                                         ) {
-                                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "下一页")
+                                            Icon(QingzhouIcons.ChevronRight, contentDescription = "下一页")
                                         }
                                     }
                                     if (pres.slides.size > 1) {
@@ -564,7 +551,7 @@ private fun OfficeFallbackCard(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(
-                imageVector = Icons.Rounded.Description,
+                imageVector = QingzhouIcons.Document,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(48.dp),
@@ -587,7 +574,7 @@ private fun OfficeFallbackCard(
                 QingzhouPrimaryButton(
                     text = "用其他应用打开",
                     onClick = onOpenExternal,
-                    leadingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
+                    leadingIcon = QingzhouIcons.OpenInNew,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(10.dp))
@@ -595,7 +582,7 @@ private fun OfficeFallbackCard(
             QingzhouTonalButton(
                 text = "下载到本地",
                 onClick = onDownload,
-                leadingIcon = Icons.Rounded.Download,
+                leadingIcon = QingzhouIcons.Download,
                 modifier = Modifier.fillMaxWidth(),
             )
         }

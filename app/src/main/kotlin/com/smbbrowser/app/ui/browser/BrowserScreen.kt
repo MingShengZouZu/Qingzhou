@@ -33,28 +33,11 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
-import androidx.compose.material.icons.automirrored.rounded.Sort
-import androidx.compose.material.icons.automirrored.rounded.ViewList
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.ContentPaste
-import androidx.compose.material.icons.rounded.CreateNewFolder
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SelectAll
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarOutline
-import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.smbbrowser.app.ui.common.QingzhouIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -106,6 +89,7 @@ import com.smbbrowser.app.ui.common.ShimmerListSkeleton
 import com.smbbrowser.app.ui.common.SpeedDialAction
 import com.smbbrowser.app.ui.common.cascadeItem
 import com.smbbrowser.app.ui.common.rememberCascadeProgress
+import com.smbbrowser.app.ui.common.QingzhouIcons
 
 @Suppress("CyclomaticComplexMethod")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -185,7 +169,9 @@ fun BrowserScreen(
             else -> state.server.name
         }
     }
-    val showLargeBrowserTitle = state.hasLoadedOnce && state.errorMessage == null && state.visibleItems.isNotEmpty()
+    // Keep the large title anchored from Frame 0 across loading/empty/list/grid states
+    // so navigating from Shares -> Browser never flashes the TopAppBar title and jumps down.
+    val showLargeBrowserTitle = state.errorMessage == null
     val isScrolled by remember(state.viewMode) {
         derivedStateOf {
             if (state.viewMode == BrowserViewMode.LIST) {
@@ -209,48 +195,48 @@ fun BrowserScreen(
             if (state.isSelectionMode) {
                 TopAppBar(
                     navigationIcon = {
-                        IconButton(onClick = { controller.clearSelection() }) {
-                            Icon(Icons.Rounded.Close, contentDescription = "取消选择")
+                        QingzhouIconButton(onClick = { controller.clearSelection() }) {
+                            Icon(QingzhouIcons.Close, contentDescription = "取消选择")
                         }
                     },
                     title = { Text("已选 ${state.selectedPaths.size} 项") },
                     actions = {
-                        IconButton(onClick = { controller.selectAll() }) {
-                            Icon(Icons.Rounded.SelectAll, contentDescription = "全选")
+                        QingzhouIconButton(onClick = { controller.selectAll() }) {
+                            Icon(QingzhouIcons.SelectAll, contentDescription = "全选")
                         }
-                        IconButton(
+                        QingzhouIconButton(
                             onClick = {
                                 val selected = state.visibleItems.filter { it.path in state.selectedPaths }
                                 onSetClipboard(ClipboardMode.COPY, selected)
                                 controller.clearSelection()
                             },
                         ) {
-                            Icon(Icons.Rounded.ContentCopy, contentDescription = "复制所选")
+                            Icon(QingzhouIcons.Copy, contentDescription = "复制所选")
                         }
-                        IconButton(
+                        QingzhouIconButton(
                             onClick = {
                                 val selected = state.visibleItems.filter { it.path in state.selectedPaths }
                                 onSetClipboard(ClipboardMode.MOVE, selected)
                                 controller.clearSelection()
                             },
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.DriveFileMove, contentDescription = "移动所选")
+                            Icon(QingzhouIcons.Move, contentDescription = "移动所选")
                         }
-                        IconButton(
+                        QingzhouIconButton(
                             onClick = {
                                 val selected = state.visibleItems.filter { it.path in state.selectedPaths }
                                 controller.downloadItems(selected)
                             },
                         ) {
-                            Icon(Icons.Rounded.Download, contentDescription = "下载所选")
+                            Icon(QingzhouIcons.Download, contentDescription = "下载所选")
                         }
-                        IconButton(
+                        QingzhouIconButton(
                             onClick = {
                                 deleteTargets = state.visibleItems.filter { it.path in state.selectedPaths }
                             },
                         ) {
                             Icon(
-                                Icons.Rounded.DeleteOutline,
+                                QingzhouIcons.Delete,
                                 contentDescription = "删除所选",
                                 tint = MaterialTheme.colorScheme.error,
                             )
@@ -336,12 +322,12 @@ fun BrowserScreen(
                         } else {
                         val isFav = isCurrentFolderFavorite(state.currentPath)
                         AiryTopActionPill {
-                            IconButton(
+                            QingzhouIconButton(
                                 onClick = { onToggleFavoriteFolder(state.currentPath) },
                                 modifier = Modifier.size(36.dp),
                             ) {
                                 Icon(
-                                    imageVector = if (isFav) Icons.Rounded.Star else Icons.Rounded.StarOutline,
+                                    imageVector = if (isFav) QingzhouIcons.Star else QingzhouIcons.StarOutline,
                                     contentDescription = if (isFav) "取消收藏目录" else "收藏当前目录",
                                     tint = if (isFav) {
                                         MaterialTheme.colorScheme.primary
@@ -351,18 +337,18 @@ fun BrowserScreen(
                                     modifier = Modifier.size(20.dp),
                                 )
                             }
-                            IconButton(
+                            QingzhouIconButton(
                                 onClick = { controller.setSearchActive(true) },
                                 modifier = Modifier.size(36.dp),
                             ) {
-                                Icon(Icons.Rounded.Search, contentDescription = "搜索", modifier = Modifier.size(20.dp))
+                                Icon(QingzhouIcons.Search, contentDescription = "搜索", modifier = Modifier.size(20.dp))
                             }
                             Box {
-                                IconButton(
+                                QingzhouIconButton(
                                     onClick = { sortMenuExpanded = true },
                                     modifier = Modifier.size(36.dp),
                                 ) {
-                                    Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = "排序", modifier = Modifier.size(20.dp))
+                                    Icon(QingzhouIcons.Sort, contentDescription = "排序", modifier = Modifier.size(20.dp))
                                 }
                                 QingzhouDropdownMenu(
                                     expanded = sortMenuExpanded,
@@ -395,21 +381,21 @@ fun BrowserScreen(
                                     )
                                 }
                             }
-                            IconButton(
+                            QingzhouIconButton(
                                 onClick = { controller.toggleViewMode() },
                                 modifier = Modifier.size(36.dp),
                             ) {
                                 Icon(
                                     imageVector = if (state.viewMode == BrowserViewMode.LIST) {
-                                        Icons.Rounded.GridView
+                                        QingzhouIcons.GridView
                                     } else {
-                                        Icons.AutoMirrored.Rounded.ViewList
+                                        QingzhouIcons.ViewList
                                     },
                                     contentDescription = "切换视图",
                                     modifier = Modifier.size(19.dp),
                                 )
                             }
-                            IconButton(
+                            QingzhouIconButton(
                                 onClick = onOpenTransfers,
                                 modifier = Modifier.size(36.dp),
                             ) {
@@ -420,7 +406,7 @@ fun BrowserScreen(
                                         }
                                     },
                                 ) {
-                                    Icon(Icons.Rounded.SwapVert, contentDescription = "传输队列", modifier = Modifier.size(20.dp))
+                                    Icon(QingzhouIcons.SwapVert, contentDescription = "传输队列", modifier = Modifier.size(20.dp))
                                 }
                             }
                         }
@@ -469,7 +455,7 @@ fun BrowserScreen(
                         actions = listOf(
                             SpeedDialAction(
                                 label = "新建文件夹",
-                                icon = Icons.Rounded.CreateNewFolder,
+                                icon = QingzhouIcons.NewFolder,
                                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                                 onClick = {
@@ -479,7 +465,7 @@ fun BrowserScreen(
                             ),
                             SpeedDialAction(
                                 label = "上传本地文件",
-                                icon = Icons.Rounded.UploadFile,
+                                icon = QingzhouIcons.UploadFile,
                                 containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                                 onClick = {
@@ -525,7 +511,7 @@ fun BrowserScreen(
                         QingzhouPrimaryButton(
                             text = "粘贴到此",
                             enabled = !state.isBusyAction,
-                            leadingIcon = Icons.Rounded.ContentPaste,
+                            leadingIcon = QingzhouIcons.Paste,
                             height = 40.dp,
                             onClick = {
                                 controller.pasteItems(
@@ -573,11 +559,6 @@ fun BrowserScreen(
             ) {
                 val errMsg = state.errorMessage
                 when {
-                    state.isLoading -> {
-                        Box(modifier = Modifier.padding(top = topContentPadding)) {
-                            ShimmerListSkeleton(itemCount = 7)
-                        }
-                    }
                     errMsg != null -> {
                         Box(modifier = Modifier.padding(top = topContentPadding)) {
                             BrowserErrorView(
@@ -586,33 +567,61 @@ fun BrowserScreen(
                             )
                         }
                     }
-                    !state.hasLoadedOnce -> {
-                        // Keep slide canvas clean until initial directory items arrive (or slow-network shimmer triggers)
-                        Box(modifier = Modifier.fillMaxSize())
-                    }
-                    state.visibleItems.isEmpty() -> {
+                    state.isLoading || !state.hasLoadedOnce -> {
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(top = topContentPadding),
+                                .padding(top = topContentPadding - 4.dp),
                         ) {
                             CollapsingLargeTitleHeader(
                                 title = currentFolderTitle,
                                 collapseProgressProvider = { 0f },
                                 modifier = Modifier.padding(horizontal = 18.dp),
                             )
-                            BreadcrumbBar(
-                                serverName = state.server.name,
-                                currentPath = state.currentPath,
-                                shareName = state.server.shareName,
-                                onGoHome = onGoHome,
-                                onGoDeviceRoot = onExitServer,
-                                onNavigate = {
-                                    listState.requestScrollToItem(0)
-                                    gridState.requestScrollToItem(0)
-                                    controller.navigateTo(it)
-                                },
+                            Box(modifier = Modifier.padding(horizontal = 14.dp)) {
+                                BreadcrumbBar(
+                                    serverName = state.server.name,
+                                    currentPath = state.currentPath,
+                                    shareName = state.server.shareName,
+                                    onGoHome = onGoHome,
+                                    onGoDeviceRoot = onExitServer,
+                                    onNavigate = {
+                                        listState.requestScrollToItem(0)
+                                        gridState.requestScrollToItem(0)
+                                        controller.navigateTo(it)
+                                    },
+                                )
+                            }
+                            if (state.isLoading) {
+                                ShimmerListSkeleton(itemCount = 7)
+                            }
+                        }
+                    }
+                    state.visibleItems.isEmpty() -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(top = topContentPadding - 4.dp),
+                        ) {
+                            CollapsingLargeTitleHeader(
+                                title = currentFolderTitle,
+                                collapseProgressProvider = { 0f },
+                                modifier = Modifier.padding(horizontal = 18.dp),
                             )
+                            Box(modifier = Modifier.padding(horizontal = 14.dp)) {
+                                BreadcrumbBar(
+                                    serverName = state.server.name,
+                                    currentPath = state.currentPath,
+                                    shareName = state.server.shareName,
+                                    onGoHome = onGoHome,
+                                    onGoDeviceRoot = onExitServer,
+                                    onNavigate = {
+                                        listState.requestScrollToItem(0)
+                                        gridState.requestScrollToItem(0)
+                                        controller.navigateTo(it)
+                                    },
+                                )
+                            }
                             BrowserEmptyView(
                                 isFiltered = state.searchQuery.isNotBlank(),
                             )
@@ -902,7 +911,7 @@ fun BrowserScreen(
         QingzhouDialog(
             onDismissRequest = { deleteTargets = emptyList() },
             title = "确认删除",
-            icon = Icons.Rounded.DeleteOutline,
+            icon = QingzhouIcons.Delete,
             iconTint = MaterialTheme.colorScheme.error,
             actions = {
                 QingzhouGhostButton(

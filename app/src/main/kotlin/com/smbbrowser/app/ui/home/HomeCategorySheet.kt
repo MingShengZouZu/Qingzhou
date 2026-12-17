@@ -38,14 +38,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.smbbrowser.app.ui.common.QingzhouIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -87,6 +81,10 @@ import com.smbbrowser.app.ui.common.QingzhouDropdownItem
 import com.smbbrowser.app.ui.common.QingzhouDropdownMenu
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.common.QingzhouMediaIcons
+import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
+import com.smbbrowser.app.ui.theme.QingzhouGlassCard
 
 internal data class CategoryFilterOption(
     val id: String,
@@ -95,10 +93,10 @@ internal data class CategoryFilterOption(
 )
 
 internal fun categoryAccentColor(type: QuickMediaType, isDark: Boolean): Color = when (type) {
-    QuickMediaType.PHOTOS -> if (isDark) Color(0xFF34D399) else Color(0xFF059669)
-    QuickMediaType.VIDEOS -> if (isDark) Color(0xFFFB7185) else Color(0xFFE11D48)
-    QuickMediaType.DOCUMENTS -> if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB)
-    QuickMediaType.AUDIO -> if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)
+    QuickMediaType.PHOTOS -> if (isDark) Color(0xFFF5A3B7) else Color(0xFFC44E67)
+    QuickMediaType.VIDEOS -> if (isDark) Color(0xFF9BCEFF) else Color(0xFF29649E)
+    QuickMediaType.DOCUMENTS -> if (isDark) Color(0xFF7EE3CE) else Color(0xFF207867)
+    QuickMediaType.AUDIO -> if (isDark) Color(0xFFC9B3FF) else Color(0xFF6A4CB0)
 }
 
 internal fun buildCategoryFilterOptions(type: QuickMediaType): List<CategoryFilterOption> {
@@ -353,11 +351,12 @@ fun CategoryMediaSheet(
                         )
                     }
                 }
+                val g = LocalQingzhouGlass.current
                 Surface(
                     onClick = onGoToDevices,
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+                    color = g.pillTop,
+                    border = BorderStroke(0.75.dp, g.rimStart.copy(alpha = if (g.isDark) 0.28f else 0.80f)),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
@@ -365,7 +364,7 @@ fun CategoryMediaSheet(
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Dns,
+                            imageVector = QingzhouIcons.Server,
                             contentDescription = null,
                             tint = accent,
                             modifier = Modifier.size(15.dp),
@@ -382,15 +381,16 @@ fun CategoryMediaSheet(
 
             if (records.isNotEmpty()) {
                 // Compact pill search bar
+                val g = LocalQingzhouGlass.current
                 Surface(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    color = g.pillTop,
                     border = BorderStroke(
-                        width = if (searchQuery.isNotEmpty()) 0.9.dp else 0.6.dp,
+                        width = if (searchQuery.isNotEmpty()) 0.95.dp else 0.75.dp,
                         color = if (searchQuery.isNotEmpty()) {
-                            accent.copy(alpha = 0.45f)
+                            accent.copy(alpha = if (g.isDark) 0.56f else 0.45f)
                         } else {
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                            g.rimStart.copy(alpha = if (g.isDark) 0.24f else 0.78f)
                         },
                     ),
                     modifier = Modifier
@@ -405,7 +405,7 @@ fun CategoryMediaSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Search,
+                            imageVector = QingzhouIcons.Search,
                             contentDescription = null,
                             tint = if (searchQuery.isNotEmpty()) accent else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp),
@@ -431,12 +431,12 @@ fun CategoryMediaSheet(
                             )
                         }
                         if (searchQuery.isNotEmpty()) {
-                            IconButton(
+                            QingzhouIconButton(
                                 onClick = { searchQuery = "" },
                                 modifier = Modifier.size(26.dp),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Close,
+                                    imageVector = QingzhouIcons.Close,
                                     contentDescription = "清空",
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(15.dp),
@@ -505,10 +505,8 @@ fun CategoryMediaSheet(
             }
 
             if (records.isEmpty()) {
-                Surface(
+                QingzhouGlassCard(
                     shape = RoundedCornerShape(22.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 18.dp, vertical = 20.dp),
@@ -728,7 +726,7 @@ private fun CategoryMediaGridTile(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Rounded.PlayArrow,
+                            imageVector = QingzhouMediaIcons.Play,
                             contentDescription = "视频",
                             tint = Color.White,
                             modifier = Modifier.size(14.dp),
@@ -766,7 +764,7 @@ private fun CategoryMediaGridTile(
         ) {
             QingzhouDropdownItem(
                 text = "定位所在文件夹",
-                leadingIcon = Icons.Rounded.FolderOpen,
+                leadingIcon = QingzhouIcons.FolderOpen,
                 onClick = {
                     menuExpanded = false
                     onLocate()

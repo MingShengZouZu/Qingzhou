@@ -20,7 +20,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,7 +64,6 @@ import com.smbbrowser.app.data.model.SmbFileItem
 import com.smbbrowser.app.data.model.SmbServer
 import com.smbbrowser.app.data.smb.SmbPathUtils
 import com.smbbrowser.app.data.storage.RecentFileRecord
-import com.smbbrowser.app.data.storage.ThemeMode
 import com.smbbrowser.app.data.transfer.ExternalFileOpener
 import com.smbbrowser.app.service.KeepAliveService
 import com.smbbrowser.app.ui.browser.BrowserController
@@ -98,6 +96,7 @@ import com.smbbrowser.app.ui.servers.ServersScreen
 import com.smbbrowser.app.ui.servers.SharesScreen
 import com.smbbrowser.app.ui.settings.SettingsScreen
 import com.smbbrowser.app.ui.theme.SmbBrowserTheme
+import com.smbbrowser.app.ui.theme.rememberResolvedDarkTheme
 import com.smbbrowser.app.ui.transfers.TransfersSheet
 import com.smbbrowser.app.ui.update.UpdateDialog
 import kotlinx.coroutines.launch
@@ -165,11 +164,7 @@ fun SmbBrowserApp(
         )
     }
 
-    val useDarkTheme = when (appSettings.themeMode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-    }
+    val useDarkTheme = rememberResolvedDarkTheme(appSettings)
 
     SmbBrowserTheme(
         darkTheme = useDarkTheme,
@@ -572,7 +567,7 @@ fun SmbBrowserApp(
                             ServersScreen(
                                 servers = servers,
                                 activeTransferCount = activeTransferCount,
-                                showFabGuide = !appSettings.hasSeenHomeFabHint && !showOnboardingDialog,
+                                showFabGuide = !appSettings.hasSeenHomeFabHint && !showOnboardingDialog && servers.isNotEmpty(),
                                 onDismissFabGuide = { settingsRepository.setHomeFabHintSeen(true) },
                                 onOpenServer = { srv -> navViewModel.openServer(srv) },
                                 onAddServer = { navViewModel.openEditor(null) },
@@ -597,6 +592,7 @@ fun SmbBrowserApp(
                             SettingsScreen(
                                 settings = appSettings,
                                 onThemeModeChange = { settingsRepository.setThemeMode(it) },
+                                onAutoScheduleChange = { d, n -> settingsRepository.setAutoDayNightSchedule(d, n) },
                                 onDynamicColorChange = { settingsRepository.setDynamicColor(it) },
                                 onReduceMotionChange = { settingsRepository.setReduceMotion(it) },
                                 onPlumSnowBackdropChange = { settingsRepository.setPlumSnowBackdrop(it) },
@@ -1306,32 +1302,30 @@ fun SmbBrowserApp(
         }
 
         if (showOnboardingDialog) {
+            val promptDeviceSetup = servers.isEmpty() && !nav.showOnboardingReplay
             OnboardingDialog(
+                promptDeviceSetup = promptDeviceSetup,
                 onFinish = {
                     settingsRepository.setOnboardingCompleted(true)
-                    navViewModel.finishOnboardingReplay()
+                    navViewModel.completeOnboarding(goToDevices = promptDeviceSetup, launchLanScan = false)
+                },
+                onStartLanScan = {
+                    settingsRepository.setOnboardingCompleted(true)
+                    navViewModel.completeOnboarding(goToDevices = true, launchLanScan = true)
                 },
             )
         } else if (updateState.showDialog) {
-            UpdateDialog(
-                state = updateState,
-                updateManager = appUpdateManager,
-            )
+            UpdateDialog(state = updateState, updateManager = appUpdateManager)
         }
 
         if (nav.showLanDiscoverySheet) {
             LanDiscoverySheet(
                 scanner = lanScanner,
-                onSelectHost = { discovered ->
-                    navViewModel.setLanDiscoveryVisible(false)
-                    navViewModel.openEditor(
-                        SmbServer(
-                            name = discovered.displayName,
-                            host = discovered.ip,
-                            port = discovered.port,
-                            shareName = "",
-                        ),
-                    )
+                existingServers = servers,
+                onTestConnection = { candidate -> smbClient.testConnection(candidate) },
+                onSaveAndConnect = { saved, openNow ->
+                    serverRepository.upsert(saved)
+                    navViewModel.finishLanQuickConnect(saved, openImmediately = openNow)
                 },
                 onDismiss = { navViewModel.setLanDiscoveryVisible(false) },
             )

@@ -27,19 +27,9 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.BrokenImage
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,10 +57,15 @@ import com.smbbrowser.app.data.model.SmbFileItem
 import com.smbbrowser.app.data.model.SmbServer
 import com.smbbrowser.app.data.smb.SmbClientManager
 import com.smbbrowser.app.data.smb.SmbPathUtils
+import com.smbbrowser.app.ui.common.QingzhouIconButton
+import com.smbbrowser.app.ui.common.QingzhouSheetDialog
+import com.smbbrowser.app.ui.common.QingzhouSpinner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 import java.util.Locale
+import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.common.QingzhouMediaIcons
 
 private data class ImageDetailInfo(
     val width: Int,
@@ -81,7 +76,6 @@ private data class ImageDetailInfo(
     val shootingParams: String? = null,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ImageGalleryScreen(
     server: SmbServer,
@@ -145,9 +139,9 @@ fun ImageGalleryScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = onClose) {
+                    QingzhouIconButton(onClick = onClose, size = 42.dp) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            imageVector = QingzhouIcons.ArrowBack,
                             contentDescription = "关闭",
                             tint = Color.White,
                         )
@@ -169,23 +163,23 @@ fun ImageGalleryScreen(
                         }
                     }
                     if (currentImage != null) {
-                        IconButton(onClick = { showInfoSheet = true }) {
+                        QingzhouIconButton(onClick = { showInfoSheet = true }, size = 42.dp) {
                             Icon(
-                                imageVector = Icons.Rounded.Info,
+                                imageVector = QingzhouIcons.Info,
                                 contentDescription = "图片详细信息",
                                 tint = Color.White,
                             )
                         }
-                        IconButton(onClick = { onOpenExternal(currentImage) }) {
+                        QingzhouIconButton(onClick = { onOpenExternal(currentImage) }, size = 42.dp) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                                imageVector = QingzhouIcons.OpenInNew,
                                 contentDescription = "用其他应用打开",
                                 tint = Color.White,
                             )
                         }
-                        IconButton(onClick = { onDownload(currentImage) }) {
+                        QingzhouIconButton(onClick = { onDownload(currentImage) }, size = 42.dp) {
                             Icon(
-                                imageVector = Icons.Rounded.Download,
+                                imageVector = QingzhouIcons.Download,
                                 contentDescription = "下载图片",
                                 tint = Color.White,
                             )
@@ -198,9 +192,8 @@ fun ImageGalleryScreen(
 
     if (showInfoSheet && currentImage != null) {
         val detail = detailCache[currentImage.path]
-        ModalBottomSheet(
+        QingzhouSheetDialog(
             onDismissRequest = { showInfoSheet = false },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
             Column(
                 modifier = Modifier
@@ -347,7 +340,7 @@ private fun GalleryPage(
             errorText != null -> {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
-                        imageVector = Icons.Rounded.BrokenImage,
+                        imageVector = QingzhouMediaIcons.BrokenImage,
                         contentDescription = null,
                         tint = Color.White.copy(alpha = 0.6f),
                         modifier = Modifier.size(48.dp),
@@ -361,7 +354,12 @@ private fun GalleryPage(
                 }
             }
             else -> {
-                CircularProgressIndicator(color = Color.White)
+                QingzhouSpinner(
+                    size = 34.dp,
+                    strokeWidth = 3.dp,
+                    color = Color.White,
+                    trackColor = Color.White.copy(alpha = 0.22f),
+                )
             }
         }
     }

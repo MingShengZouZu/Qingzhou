@@ -25,12 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.FolderSpecial
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -70,6 +64,12 @@ import com.smbbrowser.app.ui.common.QingzhouDropdownMenu
 import com.smbbrowser.app.ui.common.QingzhouMicroIconButton
 import com.smbbrowser.app.ui.common.qingzhouBouncePress
 import kotlinx.coroutines.delay
+import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.common.QingzhouMediaIcons
+import com.smbbrowser.app.ui.theme.FolderAccent
+import com.smbbrowser.app.ui.theme.FolderAccentDark
+import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
+import com.smbbrowser.app.ui.theme.qingzhouGlassSurface
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -78,17 +78,17 @@ internal fun HomeFavoriteRow(
     onClick: () -> Unit,
     onRemove: () -> Unit,
 ) {
+    val g = LocalQingzhouGlass.current
+    val folderTint = if (g.isDark) FolderAccentDark else FolderAccent
     val interaction = remember { MutableInteractionSource() }
     var menuExpanded by remember { mutableStateOf(false) }
+    val rowShape = RoundedCornerShape(18.dp)
     Box(modifier = Modifier.fillMaxWidth()) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .qingzhouBouncePress(interaction, pressedScale = 0.965f)
-                .clip(RoundedCornerShape(18.dp))
+                .qingzhouGlassSurface(shape = rowShape)
                 .combinedClickable(
                     interactionSource = interaction,
                     indication = LocalIndication.current,
@@ -103,19 +103,14 @@ internal fun HomeFavoriteRow(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .background(
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-                            RoundedCornerShape(12.dp),
-                        ),
+                    modifier = Modifier.size(34.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.FolderSpecial,
+                        imageVector = QingzhouIcons.FolderSpecial,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
+                        tint = folderTint,
+                        modifier = Modifier.size(22.dp),
                     )
                 }
                 Spacer(Modifier.width(12.dp))
@@ -135,7 +130,7 @@ internal fun HomeFavoriteRow(
                     )
                 }
                 Icon(
-                    imageVector = Icons.Rounded.ChevronRight,
+                    imageVector = QingzhouIcons.ChevronRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
                     modifier = Modifier.size(18.dp),
@@ -148,7 +143,7 @@ internal fun HomeFavoriteRow(
         ) {
             QingzhouDropdownItem(
                 text = "打开目录",
-                leadingIcon = Icons.Rounded.FolderOpen,
+                leadingIcon = QingzhouIcons.FolderOpen,
                 onClick = {
                     menuExpanded = false
                     onClick()
@@ -156,7 +151,7 @@ internal fun HomeFavoriteRow(
             )
             QingzhouDropdownItem(
                 text = "取消常用目录",
-                leadingIcon = Icons.Rounded.DeleteOutline,
+                leadingIcon = QingzhouIcons.Delete,
                 destructive = true,
                 onClick = {
                     menuExpanded = false
@@ -175,17 +170,17 @@ internal fun HomeFavoriteGridCard(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val g = LocalQingzhouGlass.current
+    val folderTint = if (g.isDark) FolderAccentDark else FolderAccent
     val interaction = remember { MutableInteractionSource() }
     var menuExpanded by remember { mutableStateOf(false) }
+    val cardShape = RoundedCornerShape(18.dp)
     Box(modifier = modifier) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .qingzhouBouncePress(interaction, pressedScale = 0.955f)
-                .clip(RoundedCornerShape(18.dp))
+                .qingzhouGlassSurface(shape = cardShape)
                 .combinedClickable(
                     interactionSource = interaction,
                     indication = LocalIndication.current,
@@ -203,24 +198,14 @@ internal fun HomeFavoriteGridCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .background(
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-                                RoundedCornerShape(11.dp),
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.FolderSpecial,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(19.dp),
-                        )
-                    }
                     Icon(
-                        imageVector = Icons.Rounded.ChevronRight,
+                        imageVector = QingzhouIcons.FolderSpecial,
+                        contentDescription = null,
+                        tint = folderTint,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Icon(
+                        imageVector = QingzhouIcons.ChevronRight,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.42f),
                         modifier = Modifier.size(16.dp),
@@ -249,7 +234,7 @@ internal fun HomeFavoriteGridCard(
         ) {
             QingzhouDropdownItem(
                 text = "打开目录",
-                leadingIcon = Icons.Rounded.FolderOpen,
+                leadingIcon = QingzhouIcons.FolderOpen,
                 onClick = {
                     menuExpanded = false
                     onClick()
@@ -257,7 +242,7 @@ internal fun HomeFavoriteGridCard(
             )
             QingzhouDropdownItem(
                 text = "取消常用目录",
-                leadingIcon = Icons.Rounded.DeleteOutline,
+                leadingIcon = QingzhouIcons.Delete,
                 destructive = true,
                 onClick = {
                     menuExpanded = false
@@ -303,14 +288,11 @@ internal fun RecentFileGridCard(
     val rootView = LocalView.current.rootView
     val coordsRef = remember { arrayOfNulls<LayoutCoordinates>(1) }
     Box(modifier = modifier) {
-        Surface(
-            shape = cardShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .qingzhouBouncePress(interaction, pressedScale = 0.955f)
-                .clip(cardShape)
+                .qingzhouGlassSurface(shape = cardShape)
                 .onGloballyPositioned { coordsRef[0] = it }
                 .combinedClickable(
                     interactionSource = interaction,
@@ -357,7 +339,7 @@ internal fun RecentFileGridCard(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.PlayArrow,
+                                imageVector = QingzhouMediaIcons.Play,
                                 contentDescription = null,
                                 tint = Color.White,
                                 modifier = Modifier.size(16.dp),
@@ -444,7 +426,7 @@ internal fun RecentFileGridCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.FolderOpen,
+                            imageVector = QingzhouIcons.FolderOpen,
                             contentDescription = "定位所在文件夹",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                             modifier = Modifier.size(14.dp),
@@ -461,7 +443,7 @@ internal fun RecentFileGridCard(
             ) {
                 QingzhouDropdownItem(
                     text = "定位所在文件夹",
-                    leadingIcon = Icons.Rounded.FolderOpen,
+                    leadingIcon = QingzhouIcons.FolderOpen,
                     onClick = {
                         menuExpanded = false
                         onLocate()
@@ -506,14 +488,11 @@ internal fun RecentFileRowCard(
     val rootView = LocalView.current.rootView
     val coordsRef = remember { arrayOfNulls<LayoutCoordinates>(1) }
     Box(modifier = Modifier.fillMaxWidth()) {
-        Surface(
-            shape = rowShape,
-            border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .qingzhouBouncePress(cardInteraction, pressedScale = 0.96f)
-                .clip(rowShape)
+                .qingzhouGlassSurface(shape = rowShape)
                 .onGloballyPositioned { coordsRef[0] = it }
                 .combinedClickable(
                     interactionSource = cardInteraction,
@@ -559,7 +538,7 @@ internal fun RecentFileRowCard(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.PlayArrow,
+                                imageVector = QingzhouMediaIcons.Play,
                                 contentDescription = null,
                                 tint = Color.White,
                                 modifier = Modifier.size(13.dp),
@@ -599,7 +578,7 @@ internal fun RecentFileRowCard(
                     size = 32.dp,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.FolderOpen,
+                        imageVector = QingzhouIcons.FolderOpen,
                         contentDescription = "定位所在文件夹",
                         modifier = Modifier.size(16.dp),
                     )
@@ -614,7 +593,7 @@ internal fun RecentFileRowCard(
             ) {
                 QingzhouDropdownItem(
                     text = "定位所在文件夹",
-                    leadingIcon = Icons.Rounded.FolderOpen,
+                    leadingIcon = QingzhouIcons.FolderOpen,
                     onClick = {
                         menuExpanded = false
                         onLocate()
@@ -755,7 +734,7 @@ internal fun MemoryShowcaseCard(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
+                        imageVector = QingzhouMediaIcons.Play,
                         contentDescription = "视频",
                         tint = Color.White,
                         modifier = Modifier.size(17.dp),
@@ -777,7 +756,7 @@ internal fun MemoryShowcaseCard(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Rounded.FolderOpen,
+                        imageVector = QingzhouIcons.FolderOpen,
                         contentDescription = "定位所在文件夹",
                         tint = Color.White,
                         modifier = Modifier.size(15.dp),
@@ -815,7 +794,7 @@ internal fun MemoryShowcaseCard(
         ) {
             QingzhouDropdownItem(
                 text = "定位所在文件夹",
-                leadingIcon = Icons.Rounded.FolderOpen,
+                leadingIcon = QingzhouIcons.FolderOpen,
                 onClick = {
                     menuExpanded = false
                     onLocate()

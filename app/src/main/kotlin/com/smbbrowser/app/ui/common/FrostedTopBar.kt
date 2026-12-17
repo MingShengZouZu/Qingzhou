@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
 
 /**
  * Global flag controlled by Settings -> 外观与动效 -> 减弱动态效果.
@@ -68,8 +69,12 @@ fun FrostedTopBarScaffold(
     content: @Composable (topContentPadding: Dp) -> Unit,
 ) {
     val reduceMotion = LocalReduceMotion.current
+    val glass = LocalQingzhouGlass.current
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val totalHeaderHeight = statusBarTop + topBarHeight
+    val featherExtension = 48.dp
+    val totalBlurHeight = totalHeaderHeight + featherExtension
+    val headerFraction = (totalHeaderHeight.value / totalBlurHeight.value).coerceIn(0.55f, 0.85f)
     val contentLayer: GraphicsLayer = rememberGraphicsLayer()
     val frostAlphaState = animateFloatAsState(
         targetValue = if (isScrolled) 1f else 0f,
@@ -78,33 +83,12 @@ fun FrostedTopBarScaffold(
     )
     val baseBg = MaterialTheme.colorScheme.background
     val canBlur = !reduceMotion && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val blurFadeMask = remember {
-        Brush.verticalGradient(
-            colorStops = arrayOf(
-                0.00f to Color.Black,
-                0.52f to Color.Black,
-                0.68f to Color.Black.copy(alpha = 0.68f),
-                0.81f to Color.Black.copy(alpha = 0.28f),
-                0.91f to Color.Black.copy(alpha = 0.07f),
-                0.97f to Color.Black.copy(alpha = 0.015f),
-                1.00f to Color.Transparent,
-            ),
-        )
+    val blurFadeMask = remember(headerFraction) { buildBlurFadeMask(headerFraction) }
+    val scrimBrush = remember(baseBg, glass.isDark, canBlur, headerFraction) {
+        buildFrostedScrimBrush(baseBg, glass.isDark, canBlur, headerFraction)
     }
-    val scrimBrush = remember(baseBg, reduceMotion) {
-        val topScrim = if (reduceMotion) 0.94f else 0.80f
-        val midScrim = if (reduceMotion) 0.80f else 0.58f
-        val lowScrim = if (reduceMotion) 0.42f else 0.22f
-        val tailScrim = if (reduceMotion) 0.10f else 0.04f
-        Brush.verticalGradient(
-            colorStops = arrayOf(
-                0.00f to baseBg.copy(alpha = topScrim),
-                0.52f to baseBg.copy(alpha = midScrim),
-                0.76f to baseBg.copy(alpha = lowScrim),
-                0.91f to baseBg.copy(alpha = tailScrim),
-                1.00f to Color.Transparent,
-            ),
-        )
+    val frostSheenBrush = remember(glass.isDark, headerFraction) {
+        buildFrostSheenBrush(glass.isDark, headerFraction)
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -128,12 +112,11 @@ fun FrostedTopBarScaffold(
         }
 
         // 2. Real-time frosted blur backdrop (permanently mounted, alpha driven purely in draw phase)
-        val featherExtension = 40.dp
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .height(totalHeaderHeight + featherExtension)
+                .height(totalBlurHeight)
                 .clipToBounds(),
         ) {
             if (canBlur) {
@@ -159,7 +142,7 @@ fun FrostedTopBarScaffold(
                         modifier = Modifier
                             .fillMaxSize()
                             .blur(
-                                radius = 20.dp,
+                                radius = 30.dp,
                                 edgeTreatment = BlurredEdgeTreatment.Unbounded,
                             )
                             .drawBehind {
@@ -177,6 +160,9 @@ fun FrostedTopBarScaffold(
                         val a = frostAlphaState.value
                         if (a > 0.005f) {
                             drawRect(brush = scrimBrush, alpha = a)
+                            if (canBlur) {
+                                drawRect(brush = frostSheenBrush, alpha = a)
+                            }
                         }
                     },
             )
@@ -194,6 +180,61 @@ fun FrostedTopBarScaffold(
         // 4. Optional floating overlays (FAB, etc.)
         floatingOverlay()
     }
+}
+
+private fun buildBlurFadeMask(headerFraction: Float): Brush {
+    val fullStop = (headerFraction * 0.96f).coerceIn(0.45f, 0.82f)
+    val tailSpan = 1f - fullStop
+    return Brush.verticalGradient(
+        colorStops = arrayOf(
+            0.00f to Color.Black,
+            fullStop to Color.Black,
+            (fullStop + tailSpan * 0.28f) to Color.Black.copy(alpha = 0.78f),
+            (fullStop + tailSpan * 0.56f) to Color.Black.copy(alpha = 0.36f),
+            (fullStop + tailSpan * 0.80f) to Color.Black.copy(alpha = 0.10f),
+            (fullStop + tailSpan * 0.94f) to Color.Black.copy(alpha = 0.02f),
+            1.00f to Color.Transparent,
+        ),
+    )
+}
+
+private fun buildFrostedScrimBrush(
+    baseBg: Color,
+    isDark: Boolean,
+    canBlur: Boolean,
+    headerFraction: Float,
+): Brush {
+    val fullStop = (headerFraction * 0.94f).coerceIn(0.45f, 0.82f)
+    val tailSpan = 1f - fullStop
+    val frostTint = if (isDark) Color(0xFF0A101D) else Color(0xFFF7FAFF)
+    val topScrim = if (!canBlur) 0.94f else if (isDark) 0.54f else 0.58f
+    val midScrim = if (!canBlur) 0.82f else if (isDark) 0.44f else 0.48f
+    val lowScrim = if (!canBlur) 0.42f else if (isDark) 0.20f else 0.22f
+    val tailScrim = if (!canBlur) 0.10f else if (isDark) 0.045f else 0.055f
+    return Brush.verticalGradient(
+        colorStops = arrayOf(
+            0.00f to frostTint.copy(alpha = topScrim),
+            fullStop to frostTint.copy(alpha = midScrim),
+            (fullStop + tailSpan * 0.48f) to baseBg.copy(alpha = lowScrim),
+            (fullStop + tailSpan * 0.80f) to baseBg.copy(alpha = tailScrim),
+            1.00f to Color.Transparent,
+        ),
+    )
+}
+
+private fun buildFrostSheenBrush(
+    isDark: Boolean,
+    headerFraction: Float,
+): Brush {
+    val sheenColor = if (isDark) Color(0xFF9AC8FF) else Color.White
+    val sheenAlpha = if (isDark) 0.075f else 0.24f
+    return Brush.verticalGradient(
+        colorStops = arrayOf(
+            0.00f to sheenColor.copy(alpha = sheenAlpha),
+            (headerFraction * 0.85f) to sheenColor.copy(alpha = sheenAlpha * 0.45f),
+            1.00f to Color.Transparent,
+        ),
+    )
 }
 
 /**

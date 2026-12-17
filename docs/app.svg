@@ -1,13 +1,58 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
   <defs>
-    <linearGradient id="bg" x1="12" y1="12" x2="96" y2="96" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#47B2FF" />
-      <stop offset="100%" stop-color="#2B63E6" />
+    <linearGradient id="bg" x1="10" y1="6" x2="98" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1D4168" />
+      <stop offset="52%" stop-color="#102540" />
+      <stop offset="100%" stop-color="#081220" />
     </linearGradient>
+    <radialGradient id="moon" cx="24" cy="18" r="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#88C8FF" stop-opacity="0.34" />
+      <stop offset="55%" stop-color="#4A8FE0" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#081220" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="plum" cx="88" cy="88" r="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E884A2" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#081220" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="rim" x1="8" y1="8" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D2EBFF" stop-opacity="0.58" />
+      <stop offset="52%" stop-color="#7EB5EE" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#EC96B0" stop-opacity="0.38" />
+    </linearGradient>
+    <linearGradient id="sailMain" x1="34" y1="22" x2="54" y2="57" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98" />
+      <stop offset="100%" stop-color="#D6EAFF" stop-opacity="0.86" />
+    </linearGradient>
+    <linearGradient id="sailAft" x1="56" y1="29" x2="77" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B8E0FF" stop-opacity="0.56" />
+      <stop offset="100%" stop-color="#69AEF8" stop-opacity="0.24" />
+    </linearGradient>
+    <linearGradient id="hull" x1="26" y1="60" x2="82" y2="75" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7FBFF" stop-opacity="0.97" />
+      <stop offset="55%" stop-color="#DDEEFF" stop-opacity="0.90" />
+      <stop offset="100%" stop-color="#B4D7FA" stop-opacity="0.78" />
+    </linearGradient>
+    <linearGradient id="wave" x1="30" y1="82" x2="78" y2="82" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9ACFFF" stop-opacity="0" />
+      <stop offset="28%" stop-color="#BCE2FF" stop-opacity="0.72" />
+      <stop offset="50%" stop-color="#E6F4FF" stop-opacity="0.90" />
+      <stop offset="72%" stop-color="#BCE2FF" stop-opacity="0.72" />
+      <stop offset="100%" stop-color="#9ACFFF" stop-opacity="0" />
+    </linearGradient>
+    <radialGradient id="starGlow" cx="74" cy="31" r="11" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F68CA9" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#F68CA9" stop-opacity="0" />
+    </radialGradient>
   </defs>
-  <path d="M24,4H84A20,20 0 0 1 104,24V84A20,20 0 0 1 84,104H24A20,20 0 0 1 4,84V24A20,20 0 0 1 24,4Z" fill="url(#bg)" />
-  <path d="M25,31C25,27.2 28.2,24 32,24H48C51.8,24 55,27.2 55,31V42H25V31Z" fill="#FFFFFF" fill-opacity="0.55" />
-  <path d="M21,40C21,35.6 24.6,32.5 29,32.5H79C83.4,32.5 87,35.6 87,40L83,65.5C66,78.5 42,78.5 25,65.5L21,40Z" fill="#FFFFFF" fill-opacity="0.97" />
-  <path d="M54,41L41.5,59.5H66.5L54,41Z" fill="#2F69E8" fill-opacity="0.87" />
-  <path d="M31,82.5Q54,89.5 77,82.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.70" stroke-width="4.2" stroke-linecap="round" />
+  <rect x="2" y="2" width="104" height="104" rx="22" fill="url(#bg)" />
+  <rect x="2" y="2" width="104" height="104" rx="22" fill="url(#moon)" />
+  <rect x="2" y="2" width="104" height="104" rx="22" fill="url(#plum)" />
+  <rect x="2.8" y="2.8" width="102.4" height="102.4" rx="21.2" fill="none" stroke="url(#rim)" stroke-width="1.4" />
+  <circle cx="74" cy="31" r="11" fill="url(#starGlow)" />
+  <path d="M74,27.2 C75.2,29.4 76.2,30.2 77.8,31 C76.2,31.8 75.2,32.6 74,34.8 C72.8,32.6 71.8,31.8 70.2,31 C71.8,30.2 72.8,29.4 74,27.2 Z" fill="#F8A4BC" />
+  <path d="M57.6,31.2 C66.2,36.8 73.6,45.6 77.4,54.8 C77.9,56.0 77.0,57.2 75.7,57.1 C69.2,56.4 62.6,55.9 57.6,55.8 Z" fill="url(#sailAft)" stroke="#D8EEFF" stroke-opacity="0.52" stroke-width="0.9" stroke-linejoin="round" />
+  <path d="M53.4,21.5 C53.4,20.3 51.8,19.9 51.0,20.8 C40.8,31.8 32.8,43.2 28.4,55.3 C27.9,56.6 28.9,57.9 30.3,57.7 C38.5,56.6 46.2,56.0 53.4,55.9 Z" fill="url(#sailMain)" />
+  <path d="M22.2,61.0 C34.8,63.5 73.2,63.5 85.8,60.0 C86.9,59.7 87.6,60.9 86.9,61.8 C79.5,71.4 67.4,75.4 54.0,75.4 C40.6,75.4 28.6,71.4 21.2,62.5 C20.5,61.7 21.2,60.8 22.2,61.0 Z" fill="url(#hull)" />
+  <path d="M25.5,61.7 C37.5,63.8 70.5,63.8 82.8,60.9" fill="none" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="1.0" stroke-linecap="round" />
+  <path d="M31.5,82.0 Q54,87.4 76.5,82.0" fill="none" stroke="url(#wave)" stroke-width="2.6" stroke-linecap="round" />
 </svg>

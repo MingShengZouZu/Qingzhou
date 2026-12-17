@@ -27,18 +27,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.Card
 import com.smbbrowser.app.ui.common.QingzhouPrimaryButton
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import com.smbbrowser.app.ui.common.QingzhouSpinner
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.smbbrowser.app.ui.common.QingzhouIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -76,6 +71,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.smbbrowser.app.ui.common.QingzhouIcons
 
 private class PdfRenderSession(
     val pfd: ParcelFileDescriptor,
@@ -155,8 +151,8 @@ fun PdfViewerScreen(
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = onClose) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "关闭")
+                    QingzhouIconButton(onClick = onClose) {
+                        Icon(QingzhouIcons.ArrowBack, contentDescription = "关闭")
                     }
                 },
                 title = {
@@ -181,11 +177,11 @@ fun PdfViewerScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = onOpenExternal) {
-                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = "用其他应用打开")
+                    QingzhouIconButton(onClick = onOpenExternal) {
+                        Icon(QingzhouIcons.OpenInNew, contentDescription = "用其他应用打开")
                     }
-                    IconButton(onClick = onDownload) {
-                        Icon(Icons.Rounded.Download, contentDescription = "下载 PDF")
+                    QingzhouIconButton(onClick = onDownload) {
+                        Icon(QingzhouIcons.Download, contentDescription = "下载 PDF")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -249,7 +245,7 @@ fun PdfViewerScreen(
                         modifier = Modifier.align(Alignment.Center),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        CircularProgressIndicator()
+                        QingzhouSpinner(size = 34.dp, strokeWidth = 3.dp)
                         Spacer(Modifier.height(12.dp))
                         Text(
                             text = "正在加载 PDF 文档...",
@@ -267,7 +263,7 @@ fun PdfViewerScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.ErrorOutline,
+                            imageVector = QingzhouIcons.ErrorOutline,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error,
                         )
@@ -383,7 +379,7 @@ private fun PdfPageCard(
                     .background(MaterialTheme.colorScheme.surfaceContainerLowest),
                 contentAlignment = Alignment.Center,
             ) {
-                CircularProgressIndicator()
+                QingzhouSpinner(size = 34.dp, strokeWidth = 3.dp)
             }
         }
     }

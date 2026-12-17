@@ -77,4 +77,32 @@ class OnboardingScreenUiTest {
         composeRule.waitForIdle()
         assertEquals(1, finishCount)
     }
+
+    @Test
+    fun `first-run onboarding with zero servers offers direct LAN scan setup CTA on final slide`() {
+        var finishCount = 0
+        var scanCount = 0
+        composeRule.setContent {
+            SmbBrowserTheme(darkTheme = false) {
+                CompositionLocalProvider(LocalReduceMotion provides true) {
+                    OnboardingScreen(
+                        onFinish = { finishCount++ },
+                        promptDeviceSetup = true,
+                        onStartLanScan = { scanCount++ },
+                    )
+                }
+            }
+        }
+
+        repeat(3) {
+            composeRule.onNodeWithText("下一步").performClick()
+            composeRule.waitForIdle()
+        }
+        composeRule.onNodeWithText("稍后配置").assertIsDisplayed()
+        composeRule.onNodeWithText("扫描局域网设备").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(0, finishCount)
+        assertEquals(1, scanCount)
+    }
 }

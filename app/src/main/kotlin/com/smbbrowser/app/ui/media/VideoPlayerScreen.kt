@@ -27,14 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeOff
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.Brightness6
-import androidx.compose.material.icons.rounded.FastForward
-import androidx.compose.material.icons.rounded.FastRewind
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material3.CircularProgressIndicator
+import com.smbbrowser.app.ui.common.QingzhouSpinner
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -48,6 +41,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,6 +78,8 @@ import java.io.File
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.common.QingzhouMediaIcons
 
 private val SPEED_OPTIONS = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
 
@@ -161,12 +157,30 @@ fun VideoPlayerScreen(
             .createMediaSource(MediaItem.fromUri(mediaUri))
     }
 
-    val player = remember(server.id, server.shareName, item.path) {
-        ExoPlayer.Builder(context).build().apply {
-            setMediaSource(videoMediaSource)
-            playWhenReady = true
-            prepare()
-        }
+    val latestEpisodes by rememberUpdatedState(episodes)
+    val latestEpisodeIndex by rememberUpdatedState(currentEpisodeIndex)
+    val latestOnSelectEpisode by rememberUpdatedState(onSelectEpisode)
+
+    // Reuse a single ExoPlayer across episode switches so PlayerView's Surface stays bound
+    // and landscape fullscreen / playback speed are preserved seamlessly.
+    val player = remember(context) {
+        ExoPlayer.Builder(context).build()
+    }
+
+    var appliedSubtitlePath by remember(videoMediaSource) { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(videoMediaSource) {
+        isBuffering = true
+        positionMs = 0L
+        durationMs = 0L
+        sliderPos = 0f
+        isScrubbing = false
+        subtitleStatusHint = null
+        appliedSubtitlePath = null
+        player.setMediaSource(videoMediaSource, /* resetPosition = */ true)
+        player.setPlaybackSpeed(if (isHolding2x) 2.0f else playbackSpeed)
+        player.playWhenReady = true
+        player.prepare()
     }
 
     DisposableEffect(player) {
@@ -177,8 +191,10 @@ fun VideoPlayerScreen(
 
             override fun onPlaybackStateChanged(playbackState: Int) {
                 isBuffering = playbackState == Player.STATE_BUFFERING
-                if (playbackState == Player.STATE_ENDED && hasNextEpisode) {
-                    onSelectEpisode(episodes[currentEpisodeIndex + 1])
+                val eps = latestEpisodes
+                val idx = latestEpisodeIndex
+                if (playbackState == Player.STATE_ENDED && idx in 0 until eps.lastIndex) {
+                    latestOnSelectEpisode(eps[idx + 1])
                 }
             }
         }
@@ -218,21 +234,22 @@ fun VideoPlayerScreen(
         }
     }
 
-    // Apply external subtitle
-    LaunchedEffect(selectedSubtitle) {
+    // Apply external subtitle for the active episode
+    LaunchedEffect(videoMediaSource, selectedSubtitle) {
         val sub = selectedSubtitle
         if (sub == null) {
-            if (subtitleStatusHint != null) {
+            if (appliedSubtitlePath != null) {
                 val pos = player.currentPosition.coerceAtLeast(0L)
                 val play = player.playWhenReady
-                player.setMediaSource(videoMediaSource)
+                player.setMediaSource(videoMediaSource, pos)
                 player.prepare()
-                player.seekTo(pos)
                 player.playWhenReady = play
+                appliedSubtitlePath = null
                 subtitleStatusHint = null
             }
             return@LaunchedEffect
         }
+        if (sub.path == appliedSubtitlePath) return@LaunchedEffect
 
         val cachedSubFile = withContext(Dispatchers.IO) {
             val bytes = smbClient.readFileBytes(server, sub.path, maxBytes = 10 * 1024 * 1024).getOrNull()
@@ -254,10 +271,10 @@ fun VideoPlayerScreen(
 
             val pos = player.currentPosition.coerceAtLeast(0L)
             val play = player.playWhenReady
-            player.setMediaSource(merged)
+            player.setMediaSource(merged, pos)
             player.prepare()
-            player.seekTo(pos)
             player.playWhenReady = play
+            appliedSubtitlePath = sub.path
             subtitleStatusHint = sub.name
         }
     }
@@ -299,6 +316,14 @@ fun VideoPlayerScreen(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                     )
                 }
+            },
+            update = { view ->
+                if (view.player !== player) {
+                    view.player = player
+                }
+            },
+            onRelease = { view ->
+                view.player = null
             },
             modifier = Modifier.fillMaxSize(),
         )
@@ -383,7 +408,7 @@ fun VideoPlayerScreen(
                             holdLockedNow = isSpeedLocked
                             lockAnchorY = downY
                             hudState = CompactHudState(
-                                icon = if (isSpeedLocked) Icons.Rounded.Lock else Icons.Rounded.FastForward,
+                                icon = if (isSpeedLocked) QingzhouIcons.Lock else QingzhouMediaIcons.FastForward,
                                 label = if (isSpeedLocked) "2.0x 已锁定 · 上滑取消" else "2.0x · 下滑锁定",
                             )
                         }
@@ -406,7 +431,7 @@ fun VideoPlayerScreen(
                                     isSpeedLocked = true
                                     playbackSpeed = 2.0f
                                     hudState = CompactHudState(
-                                        icon = Icons.Rounded.Lock,
+                                        icon = QingzhouIcons.Lock,
                                         label = "2.0x 已锁定 · 上滑取消",
                                     )
                                 } else if (holdLockedNow) {
@@ -417,7 +442,7 @@ fun VideoPlayerScreen(
                                         isSpeedLocked = false
                                         playbackSpeed = 1.0f
                                         hudState = CompactHudState(
-                                            icon = Icons.Rounded.FastForward,
+                                            icon = QingzhouMediaIcons.FastForward,
                                             label = "2.0x · 下滑锁定",
                                         )
                                     }
@@ -446,7 +471,7 @@ fun VideoPlayerScreen(
                                         (startPosMs + deltaMs).coerceAtLeast(0L)
                                     }
                                     val sign = if (deltaMs >= 0L) "+" else "-"
-                                    val icon = if (deltaMs >= 0L) Icons.Rounded.FastForward else Icons.Rounded.FastRewind
+                                    val icon = if (deltaMs >= 0L) QingzhouMediaIcons.FastForward else QingzhouMediaIcons.FastRewind
                                     hudState = CompactHudState(
                                         icon = icon,
                                         label = "$sign${formatDurationMs(abs(deltaMs))}  ${formatDurationMs(targetSeekMs)}",
@@ -461,7 +486,7 @@ fun VideoPlayerScreen(
                                         win.attributes = lp
                                     }
                                     hudState = CompactHudState(
-                                        icon = Icons.Rounded.Brightness6,
+                                        icon = QingzhouMediaIcons.Brightness,
                                         label = "亮度 ${(next * 100).roundToInt()}%",
                                         progress = next,
                                     )
@@ -474,9 +499,9 @@ fun VideoPlayerScreen(
                                         am.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, 0)
                                     }
                                     val icon = if (next <= 0.01f) {
-                                        Icons.AutoMirrored.Rounded.VolumeOff
+                                        QingzhouMediaIcons.VolumeOff
                                     } else {
-                                        Icons.AutoMirrored.Rounded.VolumeUp
+                                        QingzhouMediaIcons.VolumeUp
                                     }
                                     hudState = CompactHudState(
                                         icon = icon,
@@ -503,12 +528,12 @@ fun VideoPlayerScreen(
 
         // Buffering spinner
         if (isBuffering) {
-            CircularProgressIndicator(
-                color = Color.White,
+            QingzhouSpinner(
+                size = 40.dp,
                 strokeWidth = 3.dp,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(40.dp),
+                color = Color.White,
+                trackColor = Color.White.copy(alpha = 0.22f),
+                modifier = Modifier.align(Alignment.Center),
             )
         }
 
@@ -580,7 +605,7 @@ fun VideoPlayerScreen(
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Lock,
+                        imageVector = QingzhouIcons.Lock,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primaryContainer,
                         modifier = Modifier.size(13.dp),
@@ -677,7 +702,7 @@ fun VideoPlayerScreen(
         // YouTube-style translucent floating video technical stats panel
         val videoFmt = player.videoFormat
         val audioFmt = player.audioFormat
-        val techStats = remember(videoFmt, audioFmt, positionMs) {
+        val techStats = remember(item.path, videoFmt, audioFmt, positionMs) {
             val res = if (videoFmt != null && videoFmt.width > 0 && videoFmt.height > 0) {
                 val tag = when {
                     videoFmt.height >= 2160 -> " (4K)"

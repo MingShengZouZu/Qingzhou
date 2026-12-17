@@ -2,6 +2,7 @@ package com.smbbrowser.app.ui.settings
 
 import android.content.Context
 import android.os.Build
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -21,17 +22,6 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.CleaningServices
-import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -62,20 +52,25 @@ import com.smbbrowser.app.ui.common.QingzhouPrimaryButton
 import com.smbbrowser.app.ui.common.QingzhouSwitch
 import com.smbbrowser.app.ui.common.QingzhouTonalButton
 import java.io.File
+import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
+import com.smbbrowser.app.ui.theme.QingzhouGlassCard
+import com.smbbrowser.app.ui.theme.qingzhouBrandLogoRes
 
 internal data class CacheStats(val fileCount: Int, val totalBytes: Long)
 
+@Suppress("LongParameterList")
 @Composable
 internal fun AppearanceSettingsPage(
     settings: AppSettings,
     topPadding: Dp,
     scrollState: ScrollState,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onAutoScheduleChange: (Int, Int) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onReduceMotionChange: (Boolean) -> Unit,
     onPlumSnowBackdropChange: (Boolean) -> Unit,
 ) {
-    val cardBorder = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
 
     Column(
         modifier = Modifier
@@ -84,13 +79,8 @@ internal fun AppearanceSettingsPage(
             .padding(start = 16.dp, end = 16.dp, top = topPadding + 8.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -101,18 +91,30 @@ internal fun AppearanceSettingsPage(
             ) {
                 Text("深浅色模式", style = MaterialTheme.typography.titleMedium)
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    ThemeMode.entries.forEach { mode ->
-                        QingzhouChip(
-                            selected = settings.themeMode == mode,
-                            onClick = { onThemeModeChange(mode) },
-                            label = mode.label,
-                            modifier = Modifier.weight(1f),
-                        )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ThemeMode.entries.chunked(2).forEach { rowModes ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            rowModes.forEach { mode ->
+                                QingzhouChip(
+                                    selected = settings.themeMode == mode,
+                                    onClick = { onThemeModeChange(mode) },
+                                    label = mode.label,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
                     }
+                }
+
+                AnimatedVisibility(visible = settings.themeMode == ThemeMode.AUTO_FLOW) {
+                    ThemeFlowSettingsPanel(
+                        dayStartMinute = settings.autoDayStartMinute,
+                        nightStartMinute = settings.autoNightStartMinute,
+                        onScheduleChange = onAutoScheduleChange,
+                    )
                 }
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -139,13 +141,8 @@ internal fun AppearanceSettingsPage(
             }
         }
 
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
@@ -179,7 +176,6 @@ internal fun InteractionSettingsPage(
     onFavoriteBackToHomeChange: (Boolean) -> Unit,
     onMiniPlayerDefaultSideChange: (MiniPlayerSide) -> Unit,
 ) {
-    val cardBorder = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
 
     Column(
         modifier = Modifier
@@ -188,13 +184,8 @@ internal fun InteractionSettingsPage(
             .padding(start = 16.dp, end = 16.dp, top = topPadding + 8.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
@@ -217,13 +208,8 @@ internal fun InteractionSettingsPage(
             }
         }
 
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -266,7 +252,6 @@ internal fun BrowsingSettingsPage(
     onEnableThumbnailsChange: (Boolean) -> Unit,
     onBackgroundKeepAliveChange: (Boolean) -> Unit,
 ) {
-    val cardBorder = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
 
     Column(
         modifier = Modifier
@@ -275,13 +260,8 @@ internal fun BrowsingSettingsPage(
             .padding(start = 16.dp, end = 16.dp, top = topPadding + 8.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -311,13 +291,8 @@ internal fun BrowsingSettingsPage(
             }
         }
 
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
@@ -397,7 +372,6 @@ internal fun StorageSettingsPage(
     onPickDownloadDir: () -> Unit,
     onResetDownloadDir: () -> Unit,
 ) {
-    val cardBorder = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
 
     Column(
         modifier = Modifier
@@ -407,13 +381,8 @@ internal fun StorageSettingsPage(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         // Prewarm media index & thumbnail shader-style cache card
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -431,7 +400,7 @@ internal fun StorageSettingsPage(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.AutoAwesome,
+                            imageVector = QingzhouIcons.AutoAwesome,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.secondary,
                         )
@@ -461,13 +430,8 @@ internal fun StorageSettingsPage(
         }
 
         // Cache card
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -485,7 +449,7 @@ internal fun StorageSettingsPage(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Storage,
+                            imageVector = QingzhouIcons.Storage,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                         )
@@ -515,20 +479,15 @@ internal fun StorageSettingsPage(
                     text = "一键清理缓存",
                     onClick = onClearCache,
                     enabled = cacheFileCount > 0,
-                    leadingIcon = Icons.Rounded.CleaningServices,
+                    leadingIcon = QingzhouIcons.Cleaning,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
 
         // Download directory card
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -546,7 +505,7 @@ internal fun StorageSettingsPage(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.FolderOpen,
+                            imageVector = QingzhouIcons.FolderOpen,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onTertiaryContainer,
                         )
@@ -575,7 +534,7 @@ internal fun StorageSettingsPage(
                         QingzhouTonalButton(
                             text = "恢复默认",
                             onClick = onResetDownloadDir,
-                            leadingIcon = Icons.Rounded.RestartAlt,
+                            leadingIcon = QingzhouIcons.RestartAlt,
                         )
                     }
                 }
@@ -594,7 +553,6 @@ internal fun AboutSettingsPage(
     onCheckUpdate: () -> Unit = {},
     onReplayOnboarding: () -> Unit,
 ) {
-    val cardBorder = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
 
     Column(
         modifier = Modifier
@@ -605,8 +563,9 @@ internal fun AboutSettingsPage(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Spacer(Modifier.height(8.dp))
+        val aboutLogoId = qingzhouBrandLogoRes(LocalQingzhouGlass.current.isDark)
         Image(
-            painter = painterResource(id = R.drawable.ic_brand_logo),
+            painter = painterResource(id = aboutLogoId),
             contentDescription = "轻舟图标",
             modifier = Modifier.size(76.dp),
         )
@@ -623,13 +582,8 @@ internal fun AboutSettingsPage(
             )
         }
 
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -638,7 +592,7 @@ internal fun AboutSettingsPage(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = Icons.Rounded.Shield,
+                        imageVector = QingzhouIcons.Shield,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp),
@@ -654,13 +608,8 @@ internal fun AboutSettingsPage(
             }
         }
 
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
@@ -672,7 +621,7 @@ internal fun AboutSettingsPage(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.SystemUpdate,
+                        imageVector = QingzhouIcons.SystemUpdate,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(22.dp),
@@ -708,7 +657,7 @@ internal fun AboutSettingsPage(
                         )
                     }
                     Icon(
-                        imageVector = Icons.Rounded.ChevronRight,
+                        imageVector = QingzhouIcons.ChevronRight,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -741,12 +690,11 @@ internal fun AboutSettingsPage(
             }
         }
 
-        Surface(
-            onClick = onReplayOnboarding,
+        QingzhouGlassCard(
             shape = RoundedCornerShape(16.dp),
-            border = cardBorder,
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onReplayOnboarding),
         ) {
             Row(
                 modifier = Modifier
@@ -757,7 +705,7 @@ internal fun AboutSettingsPage(
             ) {
                 Text("重新查看欢迎引导", style = MaterialTheme.typography.titleSmall)
                 Icon(
-                    imageVector = Icons.Rounded.ChevronRight,
+                    imageVector = QingzhouIcons.ChevronRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

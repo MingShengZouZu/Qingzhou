@@ -35,20 +35,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Lan
-import androidx.compose.material.icons.rounded.Radar
-import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.smbbrowser.app.ui.common.QingzhouIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -105,6 +96,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.theme.qingzhouGlassSurface
 
 @Suppress("CyclomaticComplexMethod")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -301,7 +294,7 @@ fun ServersScreen(
                         if (!useExternalTopActionPill) {
                         AiryTopActionPill {
                             Box {
-                                IconButton(
+                                QingzhouIconButton(
                                     onClick = {
                                         if (showFabGuide) onDismissFabGuide()
                                         fabExpanded = !fabExpanded
@@ -309,7 +302,7 @@ fun ServersScreen(
                                     modifier = Modifier.size(38.dp),
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Add,
+                                        imageVector = QingzhouIcons.Add,
                                         contentDescription = "添加或扫描设备",
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(21.dp),
@@ -321,7 +314,7 @@ fun ServersScreen(
                                 ) {
                                     QingzhouDropdownItem(
                                         text = "扫描局域网设备",
-                                        leadingIcon = Icons.Rounded.Radar,
+                                        leadingIcon = QingzhouIcons.Radar,
                                         onClick = {
                                             fabExpanded = false
                                             onScanLan()
@@ -329,7 +322,7 @@ fun ServersScreen(
                                     )
                                     QingzhouDropdownItem(
                                         text = "手动添加服务器",
-                                        leadingIcon = Icons.Rounded.Dns,
+                                        leadingIcon = QingzhouIcons.Server,
                                         onClick = {
                                             fabExpanded = false
                                             onAddServer()
@@ -337,7 +330,7 @@ fun ServersScreen(
                                     )
                                 }
                             }
-                            IconButton(onClick = onOpenTransfers, modifier = Modifier.size(38.dp)) {
+                            QingzhouIconButton(onClick = onOpenTransfers, modifier = Modifier.size(38.dp)) {
                                 BadgedBox(
                                     badge = {
                                         if (activeTransferCount > 0) {
@@ -348,7 +341,7 @@ fun ServersScreen(
                                     },
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.SwapVert,
+                                        imageVector = QingzhouIcons.SwapVert,
                                         contentDescription = "传输面板",
                                         modifier = Modifier.size(20.dp),
                                     )
@@ -405,7 +398,7 @@ fun ServersScreen(
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                             )
                             Icon(
-                                imageVector = Icons.Rounded.Close,
+                                imageVector = QingzhouIcons.Close,
                                 contentDescription = "关闭提示",
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
                                 modifier = Modifier.size(14.dp),
@@ -463,13 +456,12 @@ fun ServersScreen(
 
                         if (displayedServers.isEmpty() && searchQuery.isNotBlank()) {
                             item(key = "devices_search_empty") {
-                                Surface(
-                                    shape = RoundedCornerShape(20.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                    border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                                Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(top = 8.dp),
+                                        .padding(top = 8.dp)
+                                        .qingzhouGlassSurface(shape = RoundedCornerShape(20.dp)),
+                                    contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
                                         text = "未找到包含“${searchQuery.trim()}”的设备",
@@ -580,7 +572,7 @@ fun ServersScreen(
         QingzhouDialog(
             onDismissRequest = { pendingDelete = null },
             title = "删除服务器",
-            icon = Icons.Rounded.DeleteOutline,
+            icon = QingzhouIcons.Delete,
             iconTint = MaterialTheme.colorScheme.error,
             actions = {
                 QingzhouGhostButton(
@@ -626,7 +618,7 @@ private fun EmptyServersState(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = Icons.Rounded.Lan,
+                imageVector = QingzhouIcons.Lan,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(44.dp),
@@ -649,14 +641,14 @@ private fun EmptyServersState(
         QingzhouGhostButton(
             text = "了解 SMB2-SMB3.1.1 协议支持",
             onClick = onShowProtocolInfo,
-            leadingIcon = Icons.Rounded.Info,
+            leadingIcon = QingzhouIcons.Info,
             contentColor = MaterialTheme.colorScheme.primary,
         )
         Spacer(Modifier.height(18.dp))
         QingzhouPrimaryButton(
             text = "自动扫描局域网设备",
             onClick = onScanLan,
-            leadingIcon = Icons.Rounded.Radar,
+            leadingIcon = QingzhouIcons.Radar,
             height = 48.dp,
             contentPadding = PaddingValues(horizontal = 24.dp),
         )
@@ -664,7 +656,7 @@ private fun EmptyServersState(
         QingzhouTonalButton(
             text = "手动添加服务器",
             onClick = onAddServer,
-            leadingIcon = Icons.Rounded.Add,
+            leadingIcon = QingzhouIcons.Add,
             height = 46.dp,
             contentPadding = PaddingValues(horizontal = 24.dp),
         )

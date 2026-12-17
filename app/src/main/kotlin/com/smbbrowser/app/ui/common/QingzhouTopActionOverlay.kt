@@ -15,17 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Sort
-import androidx.compose.material.icons.automirrored.rounded.ViewList
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Radar
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarOutline
-import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -165,7 +154,7 @@ fun QingzhouTopActionOverlay(
                             },
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Add,
+                                imageVector = QingzhouIcons.Add,
                                 contentDescription = "添加或扫描设备",
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier
@@ -179,7 +168,7 @@ fun QingzhouTopActionOverlay(
                         ) {
                             QingzhouDropdownItem(
                                 text = "扫描局域网设备",
-                                leadingIcon = Icons.Rounded.Radar,
+                                leadingIcon = QingzhouIcons.Radar,
                                 onClick = {
                                     deviceAddMenuExpanded = false
                                     onScanLan()
@@ -187,7 +176,7 @@ fun QingzhouTopActionOverlay(
                             )
                             QingzhouDropdownItem(
                                 text = "手动添加服务器",
-                                leadingIcon = Icons.Rounded.Dns,
+                                leadingIcon = QingzhouIcons.Server,
                                 onClick = {
                                     deviceAddMenuExpanded = false
                                     onAddServer()
@@ -210,7 +199,7 @@ fun QingzhouTopActionOverlay(
                                 width = 38.dp,
                             ) {
                                 Icon(
-                                    imageVector = if (isCurrentFolderFavorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,
+                                    imageVector = if (isCurrentFolderFavorite) QingzhouIcons.Star else QingzhouIcons.StarOutline,
                                     contentDescription = if (isCurrentFolderFavorite) "取消收藏目录" else "收藏当前目录",
                                     tint = if (isCurrentFolderFavorite) {
                                         MaterialTheme.colorScheme.primary
@@ -225,7 +214,7 @@ fun QingzhouTopActionOverlay(
                                     onClick = { browserSortMenuExpanded = true },
                                     width = 38.dp,
                                 ) {
-                                    Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = "排序", modifier = Modifier.size(20.dp))
+                                    Icon(QingzhouIcons.Sort, contentDescription = "排序", modifier = Modifier.size(20.dp))
                                 }
                                 QingzhouDropdownMenu(
                                     expanded = browserSortMenuExpanded,
@@ -264,9 +253,9 @@ fun QingzhouTopActionOverlay(
                             ) {
                                 Icon(
                                     imageVector = if (browserState.viewMode == BrowserViewMode.LIST) {
-                                        Icons.Rounded.GridView
+                                        QingzhouIcons.GridView
                                     } else {
-                                        Icons.AutoMirrored.Rounded.ViewList
+                                        QingzhouIcons.ViewList
                                     },
                                     contentDescription = "切换视图",
                                     modifier = Modifier.size(19.dp),
@@ -287,7 +276,7 @@ fun QingzhouTopActionOverlay(
                         width = if (currentRoute == AppRoute.BROWSER) 38.dp else 42.dp,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Search,
+                            imageVector = QingzhouIcons.Search,
                             contentDescription = when (currentRoute) {
                                 AppRoute.DEVICES -> "搜索设备"
                                 AppRoute.SETTINGS -> "搜索设置"
@@ -316,7 +305,7 @@ fun QingzhouTopActionOverlay(
                             },
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.SwapVert,
+                                imageVector = QingzhouIcons.SwapVert,
                                 contentDescription = "传输面板",
                                 modifier = Modifier.size(20.dp),
                             )

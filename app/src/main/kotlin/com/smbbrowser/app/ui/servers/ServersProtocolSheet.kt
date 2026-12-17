@@ -14,12 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.GppBad
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -42,6 +36,7 @@ import com.smbbrowser.app.data.smb.SmbProtocolStatus
 import com.smbbrowser.app.ui.common.QingzhouPrimaryButton
 import com.smbbrowser.app.ui.common.QingzhouSheetDialog
 import com.smbbrowser.app.ui.common.QingzhouTonalButton
+import com.smbbrowser.app.ui.common.QingzhouIcons
 
 @Suppress("CyclomaticComplexMethod")
 @Composable
@@ -58,22 +53,22 @@ internal fun SmbProtocolDetailSheet(
 
     val (badgeIcon, badgeTint, badgeBg) = when (protocolStatus) {
         is SmbProtocolStatus.Supported -> Triple(
-            Icons.Rounded.Shield,
+            QingzhouIcons.Shield,
             emeraldAccent,
             emeraldAccent.copy(alpha = 0.14f),
         )
         is SmbProtocolStatus.Unsupported -> Triple(
-            Icons.Rounded.GppBad,
+            QingzhouIcons.GppBad,
             MaterialTheme.colorScheme.error,
             MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f),
         )
         is SmbProtocolStatus.Offline -> Triple(
-            Icons.Rounded.CloudOff,
+            QingzhouIcons.CloudOff,
             MaterialTheme.colorScheme.onSurfaceVariant,
             MaterialTheme.colorScheme.surfaceContainerHigh,
         )
         null -> Triple(
-            Icons.Rounded.Shield,
+            QingzhouIcons.Shield,
             MaterialTheme.colorScheme.primary,
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
         )
@@ -290,7 +285,7 @@ internal fun SmbProtocolDetailSheet(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.VerifiedUser,
+                        imageVector = QingzhouIcons.VerifiedUser,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                         modifier = Modifier.size(14.dp),
@@ -313,7 +308,7 @@ internal fun SmbProtocolDetailSheet(
                         text = if (isReprobing) "检测中..." else "重新检测",
                         onClick = onReprobe,
                         enabled = !isReprobing,
-                        leadingIcon = if (isReprobing) null else Icons.Rounded.Refresh,
+                        leadingIcon = if (isReprobing) null else QingzhouIcons.Refresh,
                         modifier = Modifier.weight(1f),
                     )
                 }

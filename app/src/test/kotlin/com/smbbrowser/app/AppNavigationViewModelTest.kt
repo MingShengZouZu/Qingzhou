@@ -176,4 +176,19 @@ class AppNavigationViewModelTest {
         vm.clearClipboard()
         assertNull(vm.navState.value.clipboard)
     }
+
+    @Test
+    fun `completeOnboarding routes first-run users to Devices and optional LAN scan`() {
+        val vm = AppNavigationViewModel()
+        vm.completeOnboarding(goToDevices = true, launchLanScan = true)
+        assertEquals(HomeTab.DEVICES, vm.navState.value.activeTab)
+        assertTrue(vm.navState.value.showLanDiscoverySheet)
+        assertFalse(vm.navState.value.showOnboardingReplay)
+
+        vm.finishLanQuickConnect(sampleServer, openImmediately = true)
+        assertFalse(vm.navState.value.showLanDiscoverySheet)
+        assertEquals(HomeTab.DEVICES, vm.navState.value.activeTab)
+        assertEquals(sampleServer.id, vm.navState.value.selectedServer?.id)
+        assertEquals(AppRoute.SHARES, vm.navState.value.resolveRoute(false))
+    }
 }

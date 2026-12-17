@@ -8,21 +8,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.InsertDriveFile
-import androidx.compose.material.icons.rounded.Android
-import androidx.compose.material.icons.rounded.AudioFile
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.FolderZip
-import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -35,45 +27,44 @@ import com.smbbrowser.app.data.model.FileCategory
 import com.smbbrowser.app.ui.theme.ApkAccent
 import com.smbbrowser.app.ui.theme.ArchiveAccent
 import com.smbbrowser.app.ui.theme.AudioAccent
+import com.smbbrowser.app.ui.theme.AudioAccentDark
 import com.smbbrowser.app.ui.theme.CodeAccent
 import com.smbbrowser.app.ui.theme.DocumentAccent
+import com.smbbrowser.app.ui.theme.DocumentAccentDark
 import com.smbbrowser.app.ui.theme.FolderAccent
+import com.smbbrowser.app.ui.theme.FolderAccentDark
 import com.smbbrowser.app.ui.theme.ImageAccent
+import com.smbbrowser.app.ui.theme.ImageAccentDark
+import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
 import com.smbbrowser.app.ui.theme.OtherAccent
 import com.smbbrowser.app.ui.theme.VideoAccent
+import com.smbbrowser.app.ui.theme.VideoAccentDark
 
-fun FileCategory.accentColor(): Color = when (this) {
-    FileCategory.FOLDER -> FolderAccent
-    FileCategory.IMAGE -> ImageAccent
-    FileCategory.VIDEO -> VideoAccent
-    FileCategory.AUDIO -> AudioAccent
-    FileCategory.DOCUMENT -> DocumentAccent
-    FileCategory.ARCHIVE -> ArchiveAccent
-    FileCategory.CODE -> CodeAccent
-    FileCategory.APK -> ApkAccent
-    FileCategory.OTHER -> OtherAccent
+fun FileCategory.accentColor(isDark: Boolean = false): Color = when (this) {
+    FileCategory.FOLDER -> if (isDark) FolderAccentDark else FolderAccent
+    FileCategory.IMAGE -> if (isDark) ImageAccentDark else ImageAccent
+    FileCategory.VIDEO -> if (isDark) VideoAccentDark else VideoAccent
+    FileCategory.AUDIO -> if (isDark) AudioAccentDark else AudioAccent
+    FileCategory.DOCUMENT -> if (isDark) DocumentAccentDark else DocumentAccent
+    FileCategory.ARCHIVE -> if (isDark) Color(0xFFF2A466) else ArchiveAccent
+    FileCategory.CODE -> if (isDark) Color(0xFF66D6DE) else CodeAccent
+    FileCategory.APK -> if (isDark) Color(0xFF8BD882) else ApkAccent
+    FileCategory.OTHER -> if (isDark) Color(0xFFA2B3C8) else OtherAccent
 }
 
 fun FileCategory.iconVector(): ImageVector = when (this) {
-    FileCategory.FOLDER -> Icons.Rounded.Folder
-    FileCategory.IMAGE -> Icons.Rounded.Image
-    FileCategory.VIDEO -> Icons.Rounded.Movie
-    FileCategory.AUDIO -> Icons.Rounded.AudioFile
-    FileCategory.DOCUMENT -> Icons.Rounded.Description
-    FileCategory.ARCHIVE -> Icons.Rounded.FolderZip
-    FileCategory.CODE -> Icons.Rounded.Code
-    FileCategory.APK -> Icons.Rounded.Android
-    FileCategory.OTHER -> Icons.AutoMirrored.Rounded.InsertDriveFile
+    FileCategory.FOLDER -> QingzhouIcons.Folder
+    FileCategory.IMAGE -> QingzhouIcons.Image
+    FileCategory.VIDEO -> QingzhouIcons.Video
+    FileCategory.AUDIO -> QingzhouIcons.Audio
+    FileCategory.DOCUMENT -> QingzhouIcons.Document
+    FileCategory.ARCHIVE -> QingzhouIcons.Archive
+    FileCategory.CODE -> QingzhouIcons.Code
+    FileCategory.APK -> QingzhouIcons.Apk
+    FileCategory.OTHER -> QingzhouIcons.File
 }
 
 private val BadgeDefaultShape = RoundedCornerShape(14.dp)
-
-private fun FileCategory.accentBrush(): Brush {
-    val c = accentColor()
-    return Brush.linearGradient(
-        colors = listOf(c.copy(alpha = 0.24f), c.copy(alpha = 0.09f)),
-    )
-}
 
 private fun archiveFormatTag(fileName: String): String? {
     if (fileName.isBlank()) return null
@@ -105,14 +96,37 @@ fun FileCategoryBadge(
     iconSize: Dp = 24.dp,
     cornerRadius: Dp = 14.dp,
 ) {
-    val accent = category.accentColor()
+    val g = LocalQingzhouGlass.current
+    val accent = category.accentColor(isDark = g.isDark)
     val shape = if (cornerRadius == 14.dp) BadgeDefaultShape else RoundedCornerShape(cornerRadius)
     val archiveTag = if (category == FileCategory.ARCHIVE) archiveFormatTag(fileName) else null
+    val bgBrush = if (g.isDark) {
+        Brush.linearGradient(
+            colors = listOf(accent.copy(alpha = 0.16f), Color(0x4D0D1422)),
+        )
+    } else {
+        Brush.linearGradient(
+            colors = listOf(accent.copy(alpha = 0.14f), accent.copy(alpha = 0.05f)),
+        )
+    }
     Box(
         modifier = modifier
             .size(containerSize)
-            .background(category.accentBrush(), shape)
-            .border(0.6.dp, accent.copy(alpha = 0.22f), shape),
+            .drawBehind {
+                if (g.isDark) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(accent.copy(alpha = 0.22f), Color.Transparent),
+                            center = Offset(size.width * 0.5f, size.height * 0.35f),
+                            radius = size.maxDimension * 0.72f,
+                        ),
+                        radius = size.maxDimension * 0.72f,
+                        center = Offset(size.width * 0.5f, size.height * 0.35f),
+                    )
+                }
+            }
+            .background(bgBrush, shape)
+            .border(0.75.dp, accent.copy(alpha = if (g.isDark) 0.28f else 0.18f), shape),
         contentAlignment = Alignment.Center,
     ) {
         if (archiveTag != null) {
@@ -130,13 +144,13 @@ fun FileCategoryBadge(
                 Box(
                     modifier = Modifier
                         .padding(top = 1.dp)
-                        .background(accent, RoundedCornerShape(4.dp))
+                        .background(accent.copy(alpha = if (g.isDark) 0.85f else 0.92f), RoundedCornerShape(4.dp))
                         .padding(horizontal = if (isLarge) 5.dp else 3.5.dp, vertical = 0.5.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = archiveTag,
-                        color = Color.White,
+                        color = if (g.isDark) Color(0xFF0A111D) else Color.White,
                         fontSize = if (isLarge) 9.sp else 7.5.sp,
                         lineHeight = if (isLarge) 10.sp else 8.5.sp,
                         fontWeight = FontWeight.Bold,
