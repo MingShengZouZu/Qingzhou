@@ -700,12 +700,25 @@ fun HomeScreen(
                                                 .background(MaterialTheme.colorScheme.primary),
                                         )
                                         Spacer(Modifier.width(6.dp))
-                                        Text(
-                                            text = if (prewarmStatus.warmedThumbs > 0) {
+                                        val prewarmLabel = remember(prewarmStatus) {
+                                            val srv = if (
+                                                prewarmStatus.totalServers > 1 &&
+                                                prewarmStatus.currentServerName.isNotBlank()
+                                            ) {
+                                                "${prewarmStatus.activeServerIndex}/" +
+                                                    "${prewarmStatus.totalServers} · " +
+                                                    "${prewarmStatus.currentServerName} · "
+                                            } else {
+                                                ""
+                                            }
+                                            if (prewarmStatus.warmedThumbs > 0) {
                                                 "正在预热缩略图 (${prewarmStatus.warmedThumbs})…"
                                             } else {
-                                                "正在预热媒体索引 (${prewarmStatus.scannedDirs} 个目录)…"
-                                            },
+                                                "正在预热媒体索引 ($srv${prewarmStatus.scannedDirs} 个目录)…"
+                                            }
+                                        }
+                                        Text(
+                                            text = prewarmLabel,
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )

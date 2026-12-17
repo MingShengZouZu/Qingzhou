@@ -34,8 +34,8 @@ import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.TextDecrease
 import androidx.compose.material.icons.rounded.TextIncrease
 import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import com.smbbrowser.app.ui.common.QingzhouPrimaryButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -378,9 +378,10 @@ fun TextViewerScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Button(onClick = { reloadNonce++ }) {
-                            Text("重试")
-                        }
+                        QingzhouPrimaryButton(
+                            text = "重试",
+                            onClick = { reloadNonce++ },
+                        )
                     }
                 }
                 originalContent != null -> {

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,14 +20,10 @@ import androidx.compose.material.icons.rounded.GppBad
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -45,9 +40,10 @@ import androidx.compose.ui.unit.dp
 import com.smbbrowser.app.data.model.SmbServer
 import com.smbbrowser.app.data.smb.SmbProtocolStatus
 import com.smbbrowser.app.ui.common.QingzhouPrimaryButton
+import com.smbbrowser.app.ui.common.QingzhouSheetDialog
 import com.smbbrowser.app.ui.common.QingzhouTonalButton
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Suppress("CyclomaticComplexMethod")
 @Composable
 internal fun SmbProtocolDetailSheet(
     server: SmbServer?,
@@ -56,7 +52,6 @@ internal fun SmbProtocolDetailSheet(
     onReprobe: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val emeraldAccent = if (isDark) Color(0xFF34D399) else Color(0xFF059669)
     val dialects = remember { listOf("2.0.2", "2.1", "3.0", "3.0.2", "3.1.1") }
@@ -104,17 +99,12 @@ internal fun SmbProtocolDetailSheet(
         null -> "轻舟支持版本"
     }
 
-    ModalBottomSheet(
+    QingzhouSheetDialog(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

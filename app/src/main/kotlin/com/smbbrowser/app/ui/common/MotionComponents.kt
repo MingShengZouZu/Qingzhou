@@ -32,7 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -419,13 +418,10 @@ fun AiryStatusView(
             }
             if (actionLabel != null && onAction != null) {
                 Spacer(Modifier.height(4.dp))
-                Button(
+                QingzhouPrimaryButton(
+                    text = actionLabel,
                     onClick = onAction,
-                    shape = CircleShape,
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
-                ) {
-                    Text(actionLabel)
-                }
+                )
             }
         }
     }
