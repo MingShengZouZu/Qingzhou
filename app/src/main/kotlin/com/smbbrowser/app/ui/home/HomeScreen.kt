@@ -334,8 +334,9 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(9.dp),
                                 modifier = Modifier.collapsingTopBarTitle(collapseProvider),
                             ) {
+                                val homeLogoId = com.smbbrowser.app.ui.theme.qingzhouBrandLogoRes(LocalQingzhouGlass.current.isDark)
                                 Image(
-                                    painter = painterResource(id = R.drawable.ic_brand_logo),
+                                    painter = painterResource(id = homeLogoId),
                                     contentDescription = "轻舟图标",
                                     modifier = Modifier
                                         .size(28.dp)

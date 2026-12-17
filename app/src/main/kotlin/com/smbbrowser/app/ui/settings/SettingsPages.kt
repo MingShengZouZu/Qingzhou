@@ -2,6 +2,7 @@ package com.smbbrowser.app.ui.settings
 
 import android.content.Context
 import android.os.Build
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -52,16 +53,20 @@ import com.smbbrowser.app.ui.common.QingzhouSwitch
 import com.smbbrowser.app.ui.common.QingzhouTonalButton
 import java.io.File
 import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
 import com.smbbrowser.app.ui.theme.QingzhouGlassCard
+import com.smbbrowser.app.ui.theme.qingzhouBrandLogoRes
 
 internal data class CacheStats(val fileCount: Int, val totalBytes: Long)
 
+@Suppress("LongParameterList")
 @Composable
 internal fun AppearanceSettingsPage(
     settings: AppSettings,
     topPadding: Dp,
     scrollState: ScrollState,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onAutoScheduleChange: (Int, Int) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onReduceMotionChange: (Boolean) -> Unit,
     onPlumSnowBackdropChange: (Boolean) -> Unit,
@@ -86,18 +91,30 @@ internal fun AppearanceSettingsPage(
             ) {
                 Text("深浅色模式", style = MaterialTheme.typography.titleMedium)
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    ThemeMode.entries.forEach { mode ->
-                        QingzhouChip(
-                            selected = settings.themeMode == mode,
-                            onClick = { onThemeModeChange(mode) },
-                            label = mode.label,
-                            modifier = Modifier.weight(1f),
-                        )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ThemeMode.entries.chunked(2).forEach { rowModes ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            rowModes.forEach { mode ->
+                                QingzhouChip(
+                                    selected = settings.themeMode == mode,
+                                    onClick = { onThemeModeChange(mode) },
+                                    label = mode.label,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
                     }
+                }
+
+                AnimatedVisibility(visible = settings.themeMode == ThemeMode.AUTO_FLOW) {
+                    ThemeFlowSettingsPanel(
+                        dayStartMinute = settings.autoDayStartMinute,
+                        nightStartMinute = settings.autoNightStartMinute,
+                        onScheduleChange = onAutoScheduleChange,
+                    )
                 }
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -546,8 +563,9 @@ internal fun AboutSettingsPage(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Spacer(Modifier.height(8.dp))
+        val aboutLogoId = qingzhouBrandLogoRes(LocalQingzhouGlass.current.isDark)
         Image(
-            painter = painterResource(id = R.drawable.ic_brand_logo),
+            painter = painterResource(id = aboutLogoId),
             contentDescription = "轻舟图标",
             modifier = Modifier.size(76.dp),
         )

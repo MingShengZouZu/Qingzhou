@@ -103,11 +103,13 @@ private enum class SettingsSubPage(val title: String) {
     ABOUT("关于 轻舟"),
 }
 
+@Suppress("CyclomaticComplexMethod")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onAutoScheduleChange: (Int, Int) -> Unit = { _, _ -> },
     onDynamicColorChange: (Boolean) -> Unit,
     onReduceMotionChange: (Boolean) -> Unit = {},
     onPlumSnowBackdropChange: (Boolean) -> Unit = {},
@@ -356,6 +358,7 @@ fun SettingsScreen(
                         topPadding = topContentPadding,
                         scrollState = appearanceScroll,
                         onThemeModeChange = onThemeModeChange,
+                        onAutoScheduleChange = onAutoScheduleChange,
                         onDynamicColorChange = onDynamicColorChange,
                         onReduceMotionChange = onReduceMotionChange,
                         onPlumSnowBackdropChange = onPlumSnowBackdropChange,

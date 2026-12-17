@@ -545,7 +545,9 @@ private fun BrandCoverMiniStage(
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.ic_brand_logo),
+                        painter = painterResource(
+                            id = com.smbbrowser.app.ui.theme.qingzhouBrandLogoRes(isDark),
+                        ),
                         contentDescription = "轻舟图标",
                         modifier = Modifier
                             .size(64.dp)

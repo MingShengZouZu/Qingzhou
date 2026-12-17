@@ -906,8 +906,9 @@ fun QingzhouLaunchSplash(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                val brandLogoId = com.smbbrowser.app.ui.theme.qingzhouBrandLogoRes(LocalQingzhouGlass.current.isDark)
                 androidx.compose.foundation.Image(
-                    painter = androidx.compose.ui.res.painterResource(id = com.smbbrowser.app.R.drawable.ic_brand_logo),
+                    painter = androidx.compose.ui.res.painterResource(id = brandLogoId),
                     contentDescription = "轻舟",
                     modifier = Modifier
                         .size(76.dp)

@@ -1,5 +1,6 @@
 package com.smbbrowser.app.ui.theme
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.smbbrowser.app.R
 
 /**
  * Asymmetric Day / Night liquid glass design tokens for Qingzhou:
@@ -184,6 +186,14 @@ object QingzhouGlass {
     val tokens: QingzhouGlassTokens
         @Composable get() = LocalQingzhouGlass.current
 }
+
+/**
+ * Resolves the adaptive in-app Qingzhou brand emblem synchronized with the active
+ * Day (晴雪白玉) / Night (月映玄晶) theme — including automatic day-night theme flow.
+ */
+@DrawableRes
+fun qingzhouBrandLogoRes(isDark: Boolean): Int =
+    if (isDark) R.drawable.ic_brand_logo_dark else R.drawable.ic_brand_logo_light
 
 /**
  * Applies Qingzhou's signature liquid glass surface:
