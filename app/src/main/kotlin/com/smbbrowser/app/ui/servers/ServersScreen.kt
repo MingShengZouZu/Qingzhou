@@ -106,6 +106,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+@Suppress("CyclomaticComplexMethod")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ServersScreen(
@@ -125,6 +126,7 @@ fun ServersScreen(
     useExternalTopActionPill: Boolean = false,
     externalSearchActive: Boolean = false,
     onSearchActiveChange: (Boolean) -> Unit = {},
+    externalProtocolMap: Map<String, SmbProtocolStatus>? = null,
     isTabActive: Boolean = true,
 ) {
     var pendingDelete by remember { mutableStateOf<SmbServer?>(null) }
@@ -144,6 +146,9 @@ fun ServersScreen(
     var isReprobingProtocol by remember { mutableStateOf(false) }
     var fabExpanded by remember { mutableStateOf(false) }
     var protocolMap by remember { mutableStateOf<Map<String, SmbProtocolStatus>>(emptyMap()) }
+    LaunchedEffect(externalProtocolMap) {
+        if (externalProtocolMap != null) protocolMap = externalProtocolMap
+    }
     val coroutineScope = rememberCoroutineScope()
 
     val serverProbeKey = remember(servers) { servers.joinToString("|") { "${it.id}:${it.host}:${it.port}" } }
@@ -159,7 +164,8 @@ fun ServersScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(serverProbeKey, isTabActive, probeEpoch) {
+    LaunchedEffect(serverProbeKey, isTabActive, probeEpoch, externalProtocolMap == null) {
+        if (externalProtocolMap != null) return@LaunchedEffect
         if (servers.isEmpty()) {
             protocolMap = emptyMap()
             return@LaunchedEffect

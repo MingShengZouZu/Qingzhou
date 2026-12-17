@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.smbbrowser.app.data.media.AudioPlaybackManager
+import com.smbbrowser.app.data.media.NaturalEpisodeSorter
 import com.smbbrowser.app.data.model.FileCategory
 import com.smbbrowser.app.data.model.SmbFileItem
 import com.smbbrowser.app.data.model.SmbServer
@@ -76,6 +77,7 @@ import com.smbbrowser.app.ui.common.EmphasizedDecelerateEasing
 import com.smbbrowser.app.ui.common.QingzhouLaunchSplash
 import com.smbbrowser.app.ui.common.QingzhouSnackbarHost
 import com.smbbrowser.app.ui.common.QingzhouTopActionOverlay
+import com.smbbrowser.app.ui.common.rememberLiveServerProtocols
 import com.smbbrowser.app.ui.common.LocalReduceMotion
 import com.smbbrowser.app.ui.home.CategoryMediaSheet
 import com.smbbrowser.app.ui.home.HomeScreen
@@ -136,6 +138,7 @@ fun SmbBrowserApp(
     val pluginItems by pluginManager.plugins.collectAsState()
     val nav by navViewModel.navState.collectAsState()
     val activeTransferCount = remember(transferTasks) { transferTasks.count { it.isActive } }
+    val serverProtocols = rememberLiveServerProtocols(servers, nav.activeTab, nav.browsingServer == null && nav.videoState == null)
 
     LaunchedEffect(servers.map { it.id }, appSettings.enableThumbnails) {
         if (servers.isNotEmpty()) {
@@ -449,24 +452,19 @@ fun SmbBrowserApp(
                         recentFilesRepository.recordVisit(targetSrv, fileItem)
                         when (fileItem.category) {
                             FileCategory.IMAGE -> {
-                                val sameServerImages = (recentFiles + indexedMedia)
-                                    .filter { it.serverId == rec.serverId && it.shareName == rec.shareName && it.toSmbFileItem().category == FileCategory.IMAGE }
-                                    .distinctBy { it.path }
-                                    .map { it.toSmbFileItem() }
-                                val list = if (sameServerImages.any { it.path == fileItem.path }) sameServerImages else listOf(fileItem)
+                                val all = recentFiles + indexedMedia
+                                val list = NaturalEpisodeSorter.sameServerCategoryItems(all, rec, fileItem, FileCategory.IMAGE)
                                 val idx = list.indexOfFirst { it.path == fileItem.path }.coerceAtLeast(0)
                                 navViewModel.openGallery(targetSrv, list, idx)
                             }
                             FileCategory.VIDEO -> {
                                 if (AudioPlaybackManager.state.value.isPlaying) AudioPlaybackManager.togglePlayPause()
-                                navViewModel.openVideo(targetSrv, fileItem, emptyList())
+                                val list = NaturalEpisodeSorter.sameDirectoryVideos(recentFiles + indexedMedia, rec, fileItem)
+                                navViewModel.openVideo(targetSrv, fileItem, emptyList(), list)
                             }
                             FileCategory.AUDIO -> {
-                                val sameServerAudio = (recentFiles + indexedMedia)
-                                    .filter { it.serverId == rec.serverId && it.shareName == rec.shareName && it.toSmbFileItem().category == FileCategory.AUDIO }
-                                    .distinctBy { it.path }
-                                    .map { it.toSmbFileItem() }
-                                val list = if (sameServerAudio.any { it.path == fileItem.path }) sameServerAudio else listOf(fileItem)
+                                val all = recentFiles + indexedMedia
+                                val list = NaturalEpisodeSorter.sameServerCategoryItems(all, rec, fileItem, FileCategory.AUDIO)
                                 navViewModel.openAudio(targetSrv, fileItem, list, emptyList())
                             }
                             FileCategory.ARCHIVE -> {
@@ -535,6 +533,7 @@ fun SmbBrowserApp(
                                 searchExpandedByDefault = appSettings.homeSearchExpandedByDefault,
                                 activeTransferCount = activeTransferCount,
                                 prewarmStatus = prewarmStatus,
+                                serverProtocols = serverProtocols,
                                 activeCategorySheet = if (currentRoute == AppRoute.HOME) nav.activeHomeCategory else null,
                                 onActiveCategorySheetChange = { navViewModel.setHomeCategory(it) },
                                 categoryScrollPositions = nav.homeCategoryScrollPositions,
@@ -590,6 +589,7 @@ fun SmbBrowserApp(
                                 useExternalTopActionPill = true,
                                 externalSearchActive = devicesSearchActive,
                                 onSearchActiveChange = { devicesSearchActive = it },
+                                externalProtocolMap = serverProtocols,
                                 isTabActive = isTabActive,
                             )
                         }
@@ -810,10 +810,10 @@ fun SmbBrowserApp(
                                         imgs.getOrNull(idx)?.let { recentFilesRepository.recordVisit(srv, it) }
                                         navViewModel.openGallery(srv, imgs, idx)
                                     },
-                                    onOpenVideoPlayer = { item, subs ->
+                                    onOpenVideoPlayer = { item, videos, subs ->
                                         recentFilesRepository.recordVisit(srv, item)
                                         if (AudioPlaybackManager.state.value.isPlaying) AudioPlaybackManager.togglePlayPause()
-                                        navViewModel.openVideo(srv, item, subs)
+                                        navViewModel.openVideo(srv, item, subs, videos)
                                     },
                                     onOpenAudioPlayer = { item, playlist, lyrics ->
                                         recentFilesRepository.recordVisit(srv, item)
@@ -990,10 +990,12 @@ fun SmbBrowserApp(
                         AppRoute.VIDEO -> {
                             (nav.videoState ?: cachedVideoState)?.let { vs ->
                                 VideoPlayerScreen(
-                                    server = vs.server,
-                                    item = vs.item,
-                                    subtitleCandidates = vs.subtitles,
-                                    smbClient = smbClient,
+                                    server = vs.server, item = vs.item, playlist = vs.playlist,
+                                    subtitleCandidates = vs.subtitles, smbClient = smbClient,
+                                    onSelectEpisode = {
+                                        recentFilesRepository.recordVisit(vs.server, it)
+                                        navViewModel.selectVideoEpisode(it)
+                                    },
                                     onDownload = {
                                         transferManager.enqueueDownload(vs.server, vs.item)
                                         showDownloadQueuedNotice(vs.item.name)
@@ -1006,17 +1008,14 @@ fun SmbBrowserApp(
                         AppRoute.AUDIO -> {
                             (nav.audioState ?: cachedAudioState)?.let { audio ->
                                 AudioPlayerScreen(
-                                    server = audio.server,
-                                    item = audio.item,
-                                    playlist = audio.playlist,
-                                    lyricsCandidates = audio.lyrics,
-                                    smbClient = smbClient,
-                                    thumbnailLoader = thumbnailLoader,
-                                    onDownload = { target ->
-                                        transferManager.enqueueDownload(audio.server, target)
-                                        showDownloadQueuedNotice(target.name)
+                                    server = audio.server, item = audio.item,
+                                    playlist = audio.playlist, lyricsCandidates = audio.lyrics,
+                                    smbClient = smbClient, thumbnailLoader = thumbnailLoader,
+                                    onDownload = {
+                                        transferManager.enqueueDownload(audio.server, it)
+                                        showDownloadQueuedNotice(it.name)
                                     },
-                                    onOpenExternal = { target -> openItemExternally(audio.server, target) },
+                                    onOpenExternal = { openItemExternally(audio.server, it) },
                                     onClose = { navViewModel.closeAudio() },
                                 )
                             }

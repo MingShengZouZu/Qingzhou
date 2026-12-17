@@ -84,6 +84,9 @@ import com.smbbrowser.app.data.media.ThumbnailLoader
 import com.smbbrowser.app.data.model.FavoriteFolder
 import com.smbbrowser.app.data.model.FileCategory
 import com.smbbrowser.app.data.model.SmbServer
+import com.smbbrowser.app.data.smb.SmbProtocolStatus
+import com.smbbrowser.app.ui.common.HomeDeviceBadgeTone
+import com.smbbrowser.app.ui.common.resolveHomeDeviceBadge
 import com.smbbrowser.app.data.storage.RecentFileRecord
 import com.smbbrowser.app.ui.common.AiryTopActionPill
 import com.smbbrowser.app.ui.common.CollapsingLargeTitleHeader
@@ -97,6 +100,7 @@ import com.smbbrowser.app.ui.common.qingzhouStaggerEntrance
 import java.util.EnumMap
 import kotlinx.coroutines.delay
 
+@Suppress("CyclomaticComplexMethod")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -109,6 +113,7 @@ fun HomeScreen(
     searchExpandedByDefault: Boolean,
     activeTransferCount: Int,
     prewarmStatus: PrewarmStatus = PrewarmStatus(),
+    serverProtocols: Map<String, SmbProtocolStatus> = emptyMap(),
     activeCategorySheet: QuickMediaType? = null,
     onActiveCategorySheetChange: (QuickMediaType?) -> Unit = {},
     categoryScrollPositions: Map<QuickMediaType, Pair<Int, Int>> = emptyMap(),
@@ -431,11 +436,12 @@ fun HomeScreen(
                             .qingzhouStaggerEntrance(entranceStarted, index = 0, coldStartFinished = coldStartFinished, scrollDirection = scrollDirection),
                     ) {
                         val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-                        val hasDevices = servers.isNotEmpty()
-                        val dotColor = if (hasDevices) {
-                            if (isDark) Color(0xFF34D399) else Color(0xFF10B981)
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                        val badge = remember(servers, serverProtocols) { resolveHomeDeviceBadge(servers, serverProtocols) }
+                        val dotColor = when (badge.tone) {
+                            HomeDeviceBadgeTone.ALL_ONLINE -> if (isDark) Color(0xFF34D399) else Color(0xFF10B981)
+                            HomeDeviceBadgeTone.PARTIAL_OFFLINE -> if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
+                            HomeDeviceBadgeTone.ALL_OFFLINE -> if (isDark) Color(0xFFF87171) else Color(0xFFDC2626)
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
                         }
                         Surface(
                             onClick = onGoToDevicesTab,
@@ -458,9 +464,13 @@ fun HomeScreen(
                                         .background(dotColor),
                                 )
                                 Text(
-                                    text = if (hasDevices) "${servers.size} 台设备" else "添加设备",
+                                    text = badge.label,
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (badge.tone == HomeDeviceBadgeTone.ALL_OFFLINE) {
+                                        dotColor
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
                                 )
                             }
                         }

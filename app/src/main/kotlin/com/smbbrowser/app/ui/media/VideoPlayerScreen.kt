@@ -95,17 +95,29 @@ private data class CompactHudState(
     val progress: Float? = null,
 )
 
+@Suppress("CyclomaticComplexMethod")
 @OptIn(UnstableApi::class)
 @Composable
 fun VideoPlayerScreen(
     server: SmbServer,
     item: SmbFileItem,
+    playlist: List<SmbFileItem> = listOf(item),
     subtitleCandidates: List<SmbFileItem> = emptyList(),
     smbClient: SmbClientManager,
+    onSelectEpisode: (SmbFileItem) -> Unit = {},
     onDownload: () -> Unit,
     onOpenExternal: () -> Unit = {},
     onClose: () -> Unit,
 ) {
+    val episodes = remember(playlist, item.path) {
+        if (playlist.any { it.path == item.path }) playlist else listOf(item)
+    }
+    val currentEpisodeIndex = remember(episodes, item.path) {
+        episodes.indexOfFirst { it.path == item.path }.coerceAtLeast(0)
+    }
+    val hasPrevEpisode = currentEpisodeIndex > 0
+    val hasNextEpisode = currentEpisodeIndex in 0 until episodes.lastIndex
+    var episodeMenuExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val audioManager = remember(context) {
@@ -165,6 +177,9 @@ fun VideoPlayerScreen(
 
             override fun onPlaybackStateChanged(playbackState: Int) {
                 isBuffering = playbackState == Player.STATE_BUFFERING
+                if (playbackState == Player.STATE_ENDED && hasNextEpisode) {
+                    onSelectEpisode(episodes[currentEpisodeIndex + 1])
+                }
             }
         }
         player.addListener(listener)
@@ -194,8 +209,10 @@ fun VideoPlayerScreen(
     }
 
     // Auto-hide custom controls after 3.5s while playing
-    LaunchedEffect(controlsVisible, isPlaying, interactionNonce, isScrubbing, speedMenuExpanded, subtitleMenuExpanded) {
-        if (controlsVisible && isPlaying && !isScrubbing && !speedMenuExpanded && !subtitleMenuExpanded) {
+    val anyMenuOpen = speedMenuExpanded || subtitleMenuExpanded || episodeMenuExpanded
+    val canAutoHide = controlsVisible && isPlaying && !isScrubbing
+    LaunchedEffect(canAutoHide, interactionNonce, anyMenuOpen) {
+        if (canAutoHide && !anyMenuOpen) {
             delay(3500L)
             controlsVisible = false
         }
@@ -581,6 +598,24 @@ fun VideoPlayerScreen(
         VideoControlsOverlay(
             visible = controlsVisible,
             item = item,
+            episodes = episodes,
+            currentEpisodeIndex = currentEpisodeIndex,
+            episodeMenuExpanded = episodeMenuExpanded,
+            onEpisodeMenuExpandedChange = { episodeMenuExpanded = it },
+            onSelectEpisode = { next ->
+                episodeMenuExpanded = false
+                if (next.path != item.path) onSelectEpisode(next)
+            },
+            onPrevEpisode = if (hasPrevEpisode) {
+                { onSelectEpisode(episodes[currentEpisodeIndex - 1]) }
+            } else {
+                null
+            },
+            onNextEpisode = if (hasNextEpisode) {
+                { onSelectEpisode(episodes[currentEpisodeIndex + 1]) }
+            } else {
+                null
+            },
             subtitleStatusHint = subtitleStatusHint,
             subtitleCandidates = subtitleCandidates,
             selectedSubtitle = selectedSubtitle,

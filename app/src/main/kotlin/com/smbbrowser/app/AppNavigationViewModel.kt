@@ -20,6 +20,7 @@ data class VideoViewerState(
     val server: SmbServer,
     val item: SmbFileItem,
     val subtitles: List<SmbFileItem>,
+    val playlist: List<SmbFileItem> = emptyList(),
 )
 
 data class AudioViewerState(
@@ -276,8 +277,21 @@ class AppNavigationViewModel : ViewModel() {
         _navState.update { it.copy(galleryState = null) }
     }
 
-    fun openVideo(server: SmbServer, item: SmbFileItem, subtitles: List<SmbFileItem>) {
-        _navState.update { it.copy(videoState = VideoViewerState(server, item, subtitles)) }
+    fun openVideo(
+        server: SmbServer,
+        item: SmbFileItem,
+        subtitles: List<SmbFileItem>,
+        playlist: List<SmbFileItem> = emptyList(),
+    ) {
+        val list = if (playlist.isNotEmpty()) playlist else listOf(item)
+        _navState.update { it.copy(videoState = VideoViewerState(server, item, subtitles, list)) }
+    }
+
+    fun selectVideoEpisode(nextItem: SmbFileItem) {
+        _navState.update { state ->
+            val current = state.videoState ?: return@update state
+            state.copy(videoState = current.copy(item = nextItem))
+        }
     }
 
     fun closeVideo() {

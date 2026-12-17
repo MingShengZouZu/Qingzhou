@@ -31,6 +31,8 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material.icons.rounded.SubtitlesOff
 import androidx.compose.material3.FilledIconButton
@@ -67,10 +69,18 @@ internal data class VideoTechStats(
     val audioInfo: String,
 )
 
+@Suppress("CyclomaticComplexMethod")
 @Composable
 internal fun VideoControlsOverlay(
     visible: Boolean,
     item: SmbFileItem,
+    episodes: List<SmbFileItem> = emptyList(),
+    currentEpisodeIndex: Int = 0,
+    episodeMenuExpanded: Boolean = false,
+    onEpisodeMenuExpandedChange: (Boolean) -> Unit = {},
+    onSelectEpisode: (SmbFileItem) -> Unit = {},
+    onPrevEpisode: (() -> Unit)? = null,
+    onNextEpisode: (() -> Unit)? = null,
     subtitleStatusHint: String?,
     subtitleCandidates: List<SmbFileItem>,
     selectedSubtitle: SmbFileItem?,
@@ -140,9 +150,10 @@ internal fun VideoControlsOverlay(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        val epNote = if (episodes.size > 1) "第 ${currentEpisodeIndex + 1}/${episodes.size} 集 · " else ""
                         val subtitleNote = if (subtitleStatusHint != null) " · 字幕已载入" else ""
                         Text(
-                            text = "${SmbPathUtils.formatSize(item.size)}$subtitleNote",
+                            text = "$epNote${SmbPathUtils.formatSize(item.size)}$subtitleNote",
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White.copy(alpha = 0.75f),
                             maxLines = 1,
@@ -196,6 +207,40 @@ internal fun VideoControlsOverlay(
                                             onSelectSubtitle(sub)
                                             onSubtitleMenuExpandedChange(false)
                                         },
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (episodes.size > 1) {
+                        Box(modifier = Modifier.padding(end = 6.dp)) {
+                            Surface(
+                                onClick = {
+                                    onEpisodeMenuExpandedChange(true)
+                                    onUserInteract()
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                color = Color.White.copy(alpha = 0.16f),
+                            ) {
+                                Text(
+                                    text = "选集",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                )
+                            }
+                            QingzhouDropdownMenu(
+                                expanded = episodeMenuExpanded,
+                                onDismissRequest = { onEpisodeMenuExpandedChange(false) },
+                                darkOverlay = true,
+                            ) {
+                                episodes.forEachIndexed { idx, ep ->
+                                    QingzhouDropdownItem(
+                                        text = "${idx + 1}. ${ep.name}",
+                                        selected = idx == currentEpisodeIndex,
+                                        darkOverlay = true,
+                                        onClick = { onSelectEpisode(ep) },
                                     )
                                 }
                             }
@@ -278,9 +323,31 @@ internal fun VideoControlsOverlay(
             // Center transport controls
             Row(
                 modifier = Modifier.align(Alignment.Center),
-                horizontalArrangement = Arrangement.spacedBy(28.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (episodes.size > 1) 18.dp else 28.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (episodes.size > 1) {
+                    Surface(
+                        onClick = {
+                            onPrevEpisode?.invoke()
+                            onUserInteract()
+                        },
+                        enabled = onPrevEpisode != null,
+                        shape = CircleShape,
+                        color = Color.Black.copy(alpha = if (onPrevEpisode != null) 0.48f else 0.24f),
+                        modifier = Modifier.size(44.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.SkipPrevious,
+                                contentDescription = "上一集",
+                                tint = Color.White.copy(alpha = if (onPrevEpisode != null) 1f else 0.36f),
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
+                    }
+                }
+
                 Surface(
                     onClick = {
                         onReplay10s()
@@ -335,6 +402,28 @@ internal fun VideoControlsOverlay(
                             tint = Color.White,
                             modifier = Modifier.size(26.dp),
                         )
+                    }
+                }
+
+                if (episodes.size > 1) {
+                    Surface(
+                        onClick = {
+                            onNextEpisode?.invoke()
+                            onUserInteract()
+                        },
+                        enabled = onNextEpisode != null,
+                        shape = CircleShape,
+                        color = Color.Black.copy(alpha = if (onNextEpisode != null) 0.48f else 0.24f),
+                        modifier = Modifier.size(44.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.SkipNext,
+                                contentDescription = "下一集",
+                                tint = Color.White.copy(alpha = if (onNextEpisode != null) 1f else 0.36f),
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
                     }
                 }
             }
