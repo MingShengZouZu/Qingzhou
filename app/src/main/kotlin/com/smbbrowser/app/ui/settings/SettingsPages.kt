@@ -21,15 +21,6 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.CleaningServices
-import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -62,6 +53,7 @@ import com.smbbrowser.app.ui.common.QingzhouPrimaryButton
 import com.smbbrowser.app.ui.common.QingzhouSwitch
 import com.smbbrowser.app.ui.common.QingzhouTonalButton
 import java.io.File
+import com.smbbrowser.app.ui.common.QingzhouIcons
 
 internal data class CacheStats(val fileCount: Int, val totalBytes: Long)
 
@@ -431,7 +423,7 @@ internal fun StorageSettingsPage(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.AutoAwesome,
+                            imageVector = QingzhouIcons.AutoAwesome,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.secondary,
                         )
@@ -485,7 +477,7 @@ internal fun StorageSettingsPage(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Storage,
+                            imageVector = QingzhouIcons.Storage,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                         )
@@ -515,7 +507,7 @@ internal fun StorageSettingsPage(
                     text = "一键清理缓存",
                     onClick = onClearCache,
                     enabled = cacheFileCount > 0,
-                    leadingIcon = Icons.Rounded.CleaningServices,
+                    leadingIcon = QingzhouIcons.Cleaning,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -546,7 +538,7 @@ internal fun StorageSettingsPage(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.FolderOpen,
+                            imageVector = QingzhouIcons.FolderOpen,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onTertiaryContainer,
                         )
@@ -575,7 +567,7 @@ internal fun StorageSettingsPage(
                         QingzhouTonalButton(
                             text = "恢复默认",
                             onClick = onResetDownloadDir,
-                            leadingIcon = Icons.Rounded.RestartAlt,
+                            leadingIcon = QingzhouIcons.RestartAlt,
                         )
                     }
                 }
@@ -638,7 +630,7 @@ internal fun AboutSettingsPage(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = Icons.Rounded.Shield,
+                        imageVector = QingzhouIcons.Shield,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp),
@@ -672,7 +664,7 @@ internal fun AboutSettingsPage(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.SystemUpdate,
+                        imageVector = QingzhouIcons.SystemUpdate,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(22.dp),
@@ -708,7 +700,7 @@ internal fun AboutSettingsPage(
                         )
                     }
                     Icon(
-                        imageVector = Icons.Rounded.ChevronRight,
+                        imageVector = QingzhouIcons.ChevronRight,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -757,7 +749,7 @@ internal fun AboutSettingsPage(
             ) {
                 Text("重新查看欢迎引导", style = MaterialTheme.typography.titleSmall)
                 Icon(
-                    imageVector = Icons.Rounded.ChevronRight,
+                    imageVector = QingzhouIcons.ChevronRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

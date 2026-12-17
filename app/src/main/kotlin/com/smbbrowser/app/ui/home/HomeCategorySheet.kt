@@ -38,12 +38,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import com.smbbrowser.app.ui.common.QingzhouIconButton
 import androidx.compose.material3.MaterialTheme
@@ -87,6 +81,8 @@ import com.smbbrowser.app.ui.common.QingzhouDropdownItem
 import com.smbbrowser.app.ui.common.QingzhouDropdownMenu
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.common.QingzhouMediaIcons
 
 internal data class CategoryFilterOption(
     val id: String,
@@ -365,7 +361,7 @@ fun CategoryMediaSheet(
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Dns,
+                            imageVector = QingzhouIcons.Server,
                             contentDescription = null,
                             tint = accent,
                             modifier = Modifier.size(15.dp),
@@ -405,7 +401,7 @@ fun CategoryMediaSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Search,
+                            imageVector = QingzhouIcons.Search,
                             contentDescription = null,
                             tint = if (searchQuery.isNotEmpty()) accent else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp),
@@ -436,7 +432,7 @@ fun CategoryMediaSheet(
                                 modifier = Modifier.size(26.dp),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Close,
+                                    imageVector = QingzhouIcons.Close,
                                     contentDescription = "清空",
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(15.dp),
@@ -728,7 +724,7 @@ private fun CategoryMediaGridTile(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Rounded.PlayArrow,
+                            imageVector = QingzhouMediaIcons.Play,
                             contentDescription = "视频",
                             tint = Color.White,
                             modifier = Modifier.size(14.dp),
@@ -766,7 +762,7 @@ private fun CategoryMediaGridTile(
         ) {
             QingzhouDropdownItem(
                 text = "定位所在文件夹",
-                leadingIcon = Icons.Rounded.FolderOpen,
+                leadingIcon = QingzhouIcons.FolderOpen,
                 onClick = {
                     menuExpanded = false
                     onLocate()

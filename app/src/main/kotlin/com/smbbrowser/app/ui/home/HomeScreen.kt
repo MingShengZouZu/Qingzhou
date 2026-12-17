@@ -32,15 +32,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ViewList
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -99,6 +90,7 @@ import com.smbbrowser.app.ui.common.qingzhouBouncePress
 import com.smbbrowser.app.ui.common.qingzhouStaggerEntrance
 import java.util.EnumMap
 import kotlinx.coroutines.delay
+import com.smbbrowser.app.ui.common.QingzhouIcons
 
 @Suppress("CyclomaticComplexMethod")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -361,7 +353,7 @@ fun HomeScreen(
                                         modifier = Modifier.size(38.dp),
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Rounded.Search,
+                                            imageVector = QingzhouIcons.Search,
                                             contentDescription = "搜索文件",
                                             modifier = Modifier.size(20.dp),
                                         )
@@ -379,7 +371,7 @@ fun HomeScreen(
                                         },
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Rounded.SwapVert,
+                                            imageVector = QingzhouIcons.SwapVert,
                                             contentDescription = "传输面板",
                                             modifier = Modifier.size(20.dp),
                                         )
@@ -506,7 +498,7 @@ fun HomeScreen(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Search,
+                                        imageVector = QingzhouIcons.Search,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
                                         modifier = Modifier.size(36.dp),
@@ -540,7 +532,7 @@ fun HomeScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Rounded.Dns,
+                                            imageVector = QingzhouIcons.Server,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(22.dp),
@@ -788,9 +780,9 @@ fun HomeScreen(
                                     ) {
                                         Icon(
                                             imageVector = if (favoritesGridMode) {
-                                                Icons.AutoMirrored.Rounded.ViewList
+                                                QingzhouIcons.ViewList
                                             } else {
-                                                Icons.Rounded.GridView
+                                                QingzhouIcons.GridView
                                             },
                                             contentDescription = if (favoritesGridMode) "切换为列表视图" else "切换为方格视图",
                                             modifier = Modifier.size(16.dp),
@@ -876,9 +868,9 @@ fun HomeScreen(
                                     ) {
                                         Icon(
                                             imageVector = if (recentGridMode) {
-                                                Icons.AutoMirrored.Rounded.ViewList
+                                                QingzhouIcons.ViewList
                                             } else {
-                                                Icons.Rounded.GridView
+                                                QingzhouIcons.GridView
                                             },
                                             contentDescription = if (recentGridMode) "切换为列表视图" else "切换为方格视图",
                                             modifier = Modifier.size(16.dp),
@@ -890,7 +882,7 @@ fun HomeScreen(
                                     active = !recentVisible,
                                 ) {
                                     Icon(
-                                        imageVector = if (recentVisible) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
+                                        imageVector = if (recentVisible) QingzhouIcons.Visibility else QingzhouIcons.VisibilityOff,
                                         contentDescription = if (recentVisible) "隐藏最近访问" else "显示最近访问",
                                         modifier = Modifier.size(16.dp),
                                     )
@@ -918,7 +910,7 @@ fun HomeScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Rounded.Dns,
+                                            imageVector = QingzhouIcons.Server,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(22.dp),
@@ -1002,7 +994,7 @@ fun HomeScreen(
                                 active = !memoriesVisible,
                             ) {
                                 Icon(
-                                    imageVector = if (memoriesVisible) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
+                                    imageVector = if (memoriesVisible) QingzhouIcons.Visibility else QingzhouIcons.VisibilityOff,
                                     contentDescription = if (memoriesVisible) "隐藏回忆" else "显示回忆",
                                     modifier = Modifier.size(16.dp),
                                 )
@@ -1111,7 +1103,7 @@ private fun HomeExpandedSearchBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Rounded.Search,
+                imageVector = QingzhouIcons.Search,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
@@ -1139,7 +1131,7 @@ private fun HomeExpandedSearchBar(
             if (query.isNotEmpty()) {
                 QingzhouIconButton(onClick = onClear, modifier = Modifier.size(28.dp)) {
                     Icon(
-                        imageVector = Icons.Rounded.Close,
+                        imageVector = QingzhouIcons.Close,
                         contentDescription = "清空搜索",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(17.dp),

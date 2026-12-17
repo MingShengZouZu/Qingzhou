@@ -34,20 +34,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material.icons.rounded.FolderZip
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.PlayCircle
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -81,6 +67,8 @@ import com.smbbrowser.app.ui.common.QingzhouIconButton
 import com.smbbrowser.app.ui.common.QingzhouPrimaryButton
 import com.smbbrowser.app.ui.common.qingzhouDialogEnter
 import kotlinx.coroutines.launch
+import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.common.QingzhouMediaIcons
 
 private enum class OnboardingStageType {
     BRAND_COVER,
@@ -269,7 +257,7 @@ fun OnboardingScreen(
                         size = 32.dp,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Close,
+                            imageVector = QingzhouIcons.Close,
                             contentDescription = "关闭引导",
                             modifier = Modifier.size(18.dp),
                         )
@@ -472,7 +460,7 @@ fun OnboardingScreen(
                                 }
                             }
                         },
-                        trailingIcon = if (!isLastPage) Icons.AutoMirrored.Rounded.ArrowForward else null,
+                        trailingIcon = if (!isLastPage) QingzhouIcons.ArrowForward else null,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -629,7 +617,7 @@ private fun SmbConnectMiniStage(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Dns,
+                        imageVector = QingzhouIcons.Server,
                         contentDescription = null,
                         tint = accent,
                         modifier = Modifier.size(22.dp),
@@ -733,13 +721,13 @@ private fun InteractionMiniStage(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Search,
+                        imageVector = QingzhouIcons.Search,
                         contentDescription = null,
                         tint = accent,
                         modifier = Modifier.size(16.dp),
                     )
                     Icon(
-                        imageVector = Icons.Rounded.SwapVert,
+                        imageVector = QingzhouIcons.SwapVert,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(16.dp),
@@ -769,7 +757,7 @@ private fun InteractionMiniStage(
                         .clip(CircleShape)
                         .background(accent.copy(alpha = if (isDark) 0.24f else 0.14f)),
                 )
-                val icons = listOf(Icons.Rounded.Home, Icons.Rounded.Dns, Icons.Rounded.Settings)
+                val icons = listOf(QingzhouIcons.Home, QingzhouIcons.Server, QingzhouIcons.Settings)
                 val labels = listOf("首页", "设备", "设置")
                 Row(
                     modifier = Modifier.fillMaxSize(),
@@ -828,10 +816,10 @@ private fun ModularPreviewMiniStage(
 
     val tileBg = if (isDark) Color(0xFF1F2735) else Color.White
     val mediaItems: List<Triple<ImageVector, String, Color>> = listOf(
-        Triple(Icons.Rounded.Image, "图片", if (isDark) Color(0xFF34D399) else Color(0xFF059669)),
-        Triple(Icons.Rounded.PlayCircle, "视频", if (isDark) Color(0xFFFB7185) else Color(0xFFE11D48)),
-        Triple(Icons.Rounded.Description, "文档", if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB)),
-        Triple(Icons.Rounded.MusicNote, "音频", if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)),
+        Triple(QingzhouIcons.Image, "图片", if (isDark) Color(0xFF34D399) else Color(0xFF059669)),
+        Triple(QingzhouMediaIcons.PlayCircle, "视频", if (isDark) Color(0xFFFB7185) else Color(0xFFE11D48)),
+        Triple(QingzhouIcons.Document, "文档", if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB)),
+        Triple(QingzhouIcons.Audio, "音频", if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)),
     )
 
     Column(
@@ -889,13 +877,13 @@ private fun ModularPreviewMiniStage(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MiniPluginBadge(
-                icon = Icons.Rounded.Extension,
+                icon = QingzhouIcons.Extension,
                 label = "Office 办公插件",
                 tint = accent,
                 bg = tileBg,
             )
             MiniPluginBadge(
-                icon = Icons.Rounded.FolderZip,
+                icon = QingzhouIcons.Archive,
                 label = "多格式压缩插件",
                 tint = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706),
                 bg = tileBg,

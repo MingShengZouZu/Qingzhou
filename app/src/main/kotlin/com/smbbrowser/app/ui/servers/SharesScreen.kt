@@ -20,12 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.FolderShared
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -72,6 +66,7 @@ import com.smbbrowser.app.ui.common.cascadeItem
 import com.smbbrowser.app.ui.common.rememberCascadeProgress
 import com.smbbrowser.app.ui.theme.FolderAccent
 import kotlinx.coroutines.delay
+import com.smbbrowser.app.ui.common.QingzhouIcons
 
 private val sharesMemoryCache = mutableMapOf<String, List<SmbShareEntry>>()
 private val ShareCardShape = RoundedCornerShape(22.dp)
@@ -178,7 +173,7 @@ fun SharesScreen(
                                         }
                                     },
                                 ) {
-                                    Icon(Icons.Rounded.SwapVert, contentDescription = "传输队列", modifier = Modifier.size(20.dp))
+                                    Icon(QingzhouIcons.SwapVert, contentDescription = "传输队列", modifier = Modifier.size(20.dp))
                                 }
                             }
                         }
@@ -211,7 +206,7 @@ fun SharesScreen(
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.ErrorOutline,
+                            imageVector = QingzhouIcons.ErrorOutline,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(48.dp),
@@ -230,7 +225,7 @@ fun SharesScreen(
                             QingzhouPrimaryButton(
                                 text = "重试",
                                 onClick = { reloadKey++ },
-                                leadingIcon = Icons.Rounded.Refresh,
+                                leadingIcon = QingzhouIcons.Refresh,
                             )
                             QingzhouTonalButton(
                                 text = "手动输入共享名",
@@ -248,7 +243,7 @@ fun SharesScreen(
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.FolderShared,
+                            imageVector = QingzhouIcons.FolderShared,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
                             modifier = Modifier.size(52.dp),
@@ -334,7 +329,7 @@ fun SharesScreen(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.FolderShared,
+                                        imageVector = QingzhouIcons.FolderShared,
                                         contentDescription = null,
                                         tint = FolderAccent,
                                         modifier = Modifier.size(26.dp),
@@ -360,7 +355,7 @@ fun SharesScreen(
                                     }
                                 }
                                 Icon(
-                                    imageVector = Icons.Rounded.ChevronRight,
+                                    imageVector = QingzhouIcons.ChevronRight,
                                     contentDescription = null,
                                     tint = chevronTint,
                                 )
@@ -378,7 +373,7 @@ fun SharesScreen(
         QingzhouDialog(
             onDismissRequest = { showManualDialog = false },
             title = "手动输入共享名",
-            icon = Icons.Rounded.FolderShared,
+            icon = QingzhouIcons.FolderShared,
             actions = {
                 QingzhouGhostButton(
                     text = "取消",

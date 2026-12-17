@@ -24,13 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Dns
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -67,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import com.smbbrowser.app.HomeTab
 import com.smbbrowser.app.ui.common.LocalReduceMotion
+import com.smbbrowser.app.ui.common.QingzhouIcons
 
 /**
  * Fluid floating macOS/ColorOS-inspired Dock bar with a continuous spring-gliding
@@ -254,9 +248,9 @@ fun QingzhouFloatingDock(
                     )
 
                     val icon = when (tab) {
-                        HomeTab.HOME -> if (selected) Icons.Rounded.Home else Icons.Outlined.Home
-                        HomeTab.DEVICES -> if (selected) Icons.Rounded.Dns else Icons.Outlined.Dns
-                        HomeTab.SETTINGS -> if (selected) Icons.Rounded.Settings else Icons.Outlined.Settings
+                        HomeTab.HOME -> if (selected) QingzhouIcons.HomeActive else QingzhouIcons.Home
+                        HomeTab.DEVICES -> if (selected) QingzhouIcons.ServerActive else QingzhouIcons.Server
+                        HomeTab.SETTINGS -> if (selected) QingzhouIcons.SettingsActive else QingzhouIcons.Settings
                     }
 
                     Box(

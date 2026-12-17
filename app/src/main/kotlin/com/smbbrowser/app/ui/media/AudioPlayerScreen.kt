@@ -33,24 +33,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.automirrored.rounded.TrendingFlat
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Lyrics
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.RepeatOne
-import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -119,6 +101,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.common.QingzhouMediaIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -281,7 +265,7 @@ fun AudioPlayerScreen(
                 navigationIcon = {
                     QingzhouIconButton(onClick = onClose) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            imageVector = QingzhouIcons.ArrowBack,
                             contentDescription = "后台播放",
                             tint = MaterialTheme.colorScheme.onSurface,
                         )
@@ -293,7 +277,7 @@ fun AudioPlayerScreen(
                         Box {
                             QingzhouIconButton(onClick = { lyricsMenuExpanded = true }) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Lyrics,
+                                    imageVector = QingzhouMediaIcons.Lyrics,
                                     contentDescription = "选择歌词",
                                     tint = if (selectedLyricsFile != null) {
                                         MaterialTheme.colorScheme.primary
@@ -331,7 +315,7 @@ fun AudioPlayerScreen(
 
                     QingzhouIconButton(onClick = { showAudioInfoSheet = true }) {
                         Icon(
-                            imageVector = Icons.Rounded.Info,
+                            imageVector = QingzhouIcons.Info,
                             contentDescription = "音频信息",
                             tint = MaterialTheme.colorScheme.onSurface,
                         )
@@ -339,7 +323,7 @@ fun AudioPlayerScreen(
 
                     QingzhouIconButton(onClick = { onOpenExternal(activeItem) }) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                            imageVector = QingzhouIcons.OpenInNew,
                             contentDescription = "用其他应用打开",
                             tint = MaterialTheme.colorScheme.onSurface,
                         )
@@ -347,7 +331,7 @@ fun AudioPlayerScreen(
 
                     QingzhouIconButton(onClick = { onDownload(activeItem) }) {
                         Icon(
-                            imageVector = Icons.Rounded.Download,
+                            imageVector = QingzhouIcons.Download,
                             contentDescription = "下载音频",
                             tint = MaterialTheme.colorScheme.onSurface,
                         )
@@ -400,7 +384,7 @@ fun AudioPlayerScreen(
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Rounded.MusicNote,
+                                imageVector = QingzhouIcons.Audio,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(28.dp),
@@ -443,7 +427,7 @@ fun AudioPlayerScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Lyrics,
+                            imageVector = QingzhouMediaIcons.Lyrics,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                             modifier = Modifier.size(44.dp),
@@ -540,10 +524,10 @@ fun AudioPlayerScreen(
             ) {
                 // Left: Play Mode toggle (List Loop -> Single Loop -> Shuffle -> Sequential)
                 val modeIcon = when (playback.playMode) {
-                    AudioPlayMode.LIST_LOOP -> Icons.Rounded.Repeat
-                    AudioPlayMode.SINGLE_LOOP -> Icons.Rounded.RepeatOne
-                    AudioPlayMode.SHUFFLE -> Icons.Rounded.Shuffle
-                    AudioPlayMode.SEQUENTIAL -> Icons.AutoMirrored.Rounded.TrendingFlat
+                    AudioPlayMode.LIST_LOOP -> QingzhouMediaIcons.Repeat
+                    AudioPlayMode.SINGLE_LOOP -> QingzhouMediaIcons.RepeatOne
+                    AudioPlayMode.SHUFFLE -> QingzhouMediaIcons.Shuffle
+                    AudioPlayMode.SEQUENTIAL -> QingzhouMediaIcons.TrendingFlat
                 }
                 QingzhouIconButton(
                     onClick = {
@@ -588,7 +572,7 @@ fun AudioPlayerScreen(
                             },
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.SkipPrevious,
+                            imageVector = QingzhouMediaIcons.SkipPrevious,
                             contentDescription = "上一首",
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(30.dp),
@@ -628,7 +612,7 @@ fun AudioPlayerScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = if (playback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            imageVector = if (playback.isPlaying) QingzhouMediaIcons.Pause else QingzhouMediaIcons.Play,
                             contentDescription = if (playback.isPlaying) "暂停" else "播放",
                             tint = g.primaryBtnContent,
                             modifier = Modifier.size(34.dp),
@@ -653,7 +637,7 @@ fun AudioPlayerScreen(
                             },
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.SkipNext,
+                            imageVector = QingzhouMediaIcons.SkipNext,
                             contentDescription = "下一首",
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(30.dp),
@@ -667,7 +651,7 @@ fun AudioPlayerScreen(
                     modifier = Modifier.size(44.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
+                        imageVector = QingzhouMediaIcons.QueueMusic,
                         contentDescription = "播放列表",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(24.dp),
@@ -794,7 +778,7 @@ fun AudioPlayerScreen(
                                 }
                                 if (isCurrent) {
                                     Icon(
-                                        imageVector = Icons.Rounded.GraphicEq,
+                                        imageVector = QingzhouMediaIcons.GraphicEq,
                                         contentDescription = "正在播放",
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(20.dp),
@@ -879,7 +863,7 @@ private fun PlaylistTrackCover(
             )
         } else {
             Icon(
-                imageVector = Icons.Rounded.MusicNote,
+                imageVector = QingzhouIcons.Audio,
                 contentDescription = null,
                 tint = if (isCurrent) {
                     MaterialTheme.colorScheme.primary
@@ -963,7 +947,7 @@ fun MiniAudioPlayerBar(
                 modifier = Modifier.size(32.dp),
             ) {
                 Icon(
-                    imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    imageVector = if (state.isPlaying) QingzhouMediaIcons.Pause else QingzhouMediaIcons.Play,
                     contentDescription = if (state.isPlaying) "暂停" else "继续播放",
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp),
@@ -974,7 +958,7 @@ fun MiniAudioPlayerBar(
                 modifier = Modifier.size(28.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Close,
+                    imageVector = QingzhouIcons.Close,
                     contentDescription = "关闭后台播放",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(17.dp),

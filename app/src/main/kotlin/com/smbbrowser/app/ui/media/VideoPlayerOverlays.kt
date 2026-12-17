@@ -20,22 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Forward10
-import androidx.compose.material.icons.rounded.Fullscreen
-import androidx.compose.material.icons.rounded.FullscreenExit
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Replay10
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material.icons.rounded.Subtitles
-import androidx.compose.material.icons.rounded.SubtitlesOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -59,6 +43,8 @@ import com.smbbrowser.app.ui.common.QingzhouIconButton
 import com.smbbrowser.app.ui.common.QingzhouSlider
 import com.smbbrowser.app.ui.theme.DarkMoonlitGlass
 import java.util.Locale
+import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.common.QingzhouMediaIcons
 
 internal data class VideoTechStats(
     val resolution: String,
@@ -136,7 +122,7 @@ internal fun VideoControlsOverlay(
                 ) {
                     QingzhouIconButton(onClick = onBackClick) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            imageVector = QingzhouIcons.ArrowBack,
                             contentDescription = "关闭播放器",
                             tint = Color.White,
                         )
@@ -170,9 +156,9 @@ internal fun VideoControlsOverlay(
                             ) {
                                 Icon(
                                     imageVector = if (selectedSubtitle != null) {
-                                        Icons.Rounded.Subtitles
+                                        QingzhouMediaIcons.Subtitles
                                     } else {
-                                        Icons.Rounded.SubtitlesOff
+                                        QingzhouMediaIcons.SubtitlesOff
                                     },
                                     contentDescription = "外挂字幕",
                                     tint = if (selectedSubtitle != null) {
@@ -290,7 +276,7 @@ internal fun VideoControlsOverlay(
                         },
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Info,
+                            imageVector = QingzhouIcons.Info,
                             contentDescription = "视频详细参数",
                             tint = Color.White,
                         )
@@ -303,7 +289,7 @@ internal fun VideoControlsOverlay(
                         },
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                            imageVector = QingzhouIcons.OpenInNew,
                             contentDescription = "用其他应用打开",
                             tint = Color.White,
                         )
@@ -311,7 +297,7 @@ internal fun VideoControlsOverlay(
 
                     QingzhouIconButton(onClick = onDownload) {
                         Icon(
-                            imageVector = Icons.Rounded.Download,
+                            imageVector = QingzhouIcons.Download,
                             contentDescription = "下载视频",
                             tint = Color.White,
                         )
@@ -338,7 +324,7 @@ internal fun VideoControlsOverlay(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Rounded.SkipPrevious,
+                                imageVector = QingzhouMediaIcons.SkipPrevious,
                                 contentDescription = "上一集",
                                 tint = Color.White.copy(alpha = if (onPrevEpisode != null) 1f else 0.36f),
                                 modifier = Modifier.size(24.dp),
@@ -358,7 +344,7 @@ internal fun VideoControlsOverlay(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Rounded.Replay10,
+                            imageVector = QingzhouMediaIcons.Replay10,
                             contentDescription = "后退 10 秒",
                             tint = Color.White,
                             modifier = Modifier.size(26.dp),
@@ -378,7 +364,7 @@ internal fun VideoControlsOverlay(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            imageVector = if (isPlaying) QingzhouMediaIcons.Pause else QingzhouMediaIcons.Play,
                             contentDescription = if (isPlaying) "暂停" else "播放",
                             tint = Color.White,
                             modifier = Modifier.size(34.dp),
@@ -397,7 +383,7 @@ internal fun VideoControlsOverlay(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Rounded.Forward10,
+                            imageVector = QingzhouMediaIcons.Forward10,
                             contentDescription = "前进 10 秒",
                             tint = Color.White,
                             modifier = Modifier.size(26.dp),
@@ -418,7 +404,7 @@ internal fun VideoControlsOverlay(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Rounded.SkipNext,
+                                imageVector = QingzhouMediaIcons.SkipNext,
                                 contentDescription = "下一集",
                                 tint = Color.White.copy(alpha = if (onNextEpisode != null) 1f else 0.36f),
                                 modifier = Modifier.size(24.dp),
@@ -481,9 +467,9 @@ internal fun VideoControlsOverlay(
                     ) {
                         Icon(
                             imageVector = if (isLandscapeFullscreen) {
-                                Icons.Rounded.FullscreenExit
+                                QingzhouMediaIcons.FullscreenExit
                             } else {
-                                Icons.Rounded.Fullscreen
+                                QingzhouMediaIcons.Fullscreen
                             },
                             contentDescription = if (isLandscapeFullscreen) "退出横屏全屏" else "横屏全屏",
                         )
@@ -536,7 +522,7 @@ internal fun VideoTechStatsOverlay(
                     )
                     QingzhouIconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
                         Icon(
-                            imageVector = Icons.Rounded.Close,
+                            imageVector = QingzhouIcons.Close,
                             contentDescription = "关闭参数面板",
                             tint = Color.White.copy(alpha = 0.8f),
                             modifier = Modifier.size(18.dp),

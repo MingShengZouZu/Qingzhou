@@ -19,12 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Computer
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Radar
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -51,6 +45,7 @@ import com.smbbrowser.app.ui.common.QingzhouIconButton
 import com.smbbrowser.app.ui.common.QingzhouProgressBar
 import com.smbbrowser.app.ui.common.QingzhouShapeDiffusionIndication
 import com.smbbrowser.app.ui.common.QingzhouSheetDialog
+import com.smbbrowser.app.ui.common.QingzhouIcons
 
 @Composable
 fun LanDiscoverySheet(
@@ -128,7 +123,7 @@ fun LanDiscoverySheet(
                     enabled = !isScanning,
                     size = 38.dp,
                 ) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = "重新扫描")
+                    Icon(QingzhouIcons.Refresh, contentDescription = "重新扫描")
                 }
             }
 
@@ -153,7 +148,7 @@ fun LanDiscoverySheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.ErrorOutline,
+                            imageVector = QingzhouIcons.ErrorOutline,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onErrorContainer,
                         )
@@ -173,7 +168,7 @@ fun LanDiscoverySheet(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Radar,
+                        imageVector = QingzhouIcons.Radar,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                         modifier = Modifier.size(44.dp),
@@ -235,7 +230,7 @@ fun LanDiscoverySheet(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Computer,
+                                        imageVector = QingzhouIcons.Computer,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(22.dp),
@@ -256,7 +251,7 @@ fun LanDiscoverySheet(
                                     )
                                 }
                                 Icon(
-                                    imageVector = Icons.Rounded.ChevronRight,
+                                    imageVector = QingzhouIcons.ChevronRight,
                                     contentDescription = "选择",
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )

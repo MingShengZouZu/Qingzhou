@@ -34,16 +34,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.DragIndicator
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -81,6 +71,7 @@ import com.smbbrowser.app.ui.common.QingzhouTonalButton
 import com.smbbrowser.app.ui.common.qingzhouBouncePress
 import com.smbbrowser.app.ui.common.LocalReduceMotion
 import kotlinx.coroutines.launch
+import com.smbbrowser.app.ui.common.QingzhouIcons
 
 @Composable
 internal fun ServerCard(
@@ -181,7 +172,7 @@ internal fun ServerCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Dns,
+                        imageVector = QingzhouIcons.Server,
                         contentDescription = null,
                         tint = deviceAccent,
                         modifier = Modifier.size(24.dp),
@@ -308,7 +299,7 @@ internal fun ServerCard(
                                         color = MaterialTheme.colorScheme.error,
                                     )
                                     Icon(
-                                        imageVector = Icons.Rounded.Info,
+                                        imageVector = QingzhouIcons.Info,
                                         contentDescription = "查看协议详情",
                                         tint = MaterialTheme.colorScheme.error,
                                         modifier = Modifier.size(11.dp),
@@ -352,7 +343,7 @@ internal fun ServerCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.DragIndicator,
+                        imageVector = QingzhouIcons.DragIndicator,
                         contentDescription = "拖动排序",
                         tint = if (isDragging) {
                             MaterialTheme.colorScheme.primary
@@ -366,7 +357,7 @@ internal fun ServerCard(
 
             QingzhouIconButton(onClick = onToggleExpand) {
                 Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    imageVector = QingzhouIcons.ChevronDown,
                     contentDescription = if (isExpanded) "收起编辑" else "展开编辑",
                     tint = if (isExpanded) {
                         MaterialTheme.colorScheme.primary
@@ -546,7 +537,7 @@ private fun InlineServerEditor(
                         trailingIcon = {
                             QingzhouIconButton(onClick = { showPassword = !showPassword }) {
                                 Icon(
-                                    imageVector = if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                    imageVector = if (showPassword) QingzhouIcons.VisibilityOff else QingzhouIcons.Visibility,
                                     contentDescription = if (showPassword) "隐藏密码" else "显示密码",
                                 )
                             }
@@ -574,7 +565,7 @@ private fun InlineServerEditor(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.ErrorOutline,
+                            imageVector = QingzhouIcons.ErrorOutline,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(16.dp),
@@ -604,7 +595,7 @@ private fun InlineServerEditor(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(
-                            imageVector = if (ok) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
+                            imageVector = if (ok) QingzhouIcons.CheckCircle else QingzhouIcons.ErrorOutline,
                             contentDescription = null,
                             tint = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(16.dp),
@@ -630,7 +621,7 @@ private fun InlineServerEditor(
                     contentColor = MaterialTheme.colorScheme.error,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.DeleteOutline,
+                        imageVector = QingzhouIcons.Delete,
                         contentDescription = "删除设备",
                         modifier = Modifier.size(20.dp),
                     )

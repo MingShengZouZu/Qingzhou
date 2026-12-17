@@ -25,12 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.FolderSpecial
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -70,6 +64,8 @@ import com.smbbrowser.app.ui.common.QingzhouDropdownMenu
 import com.smbbrowser.app.ui.common.QingzhouMicroIconButton
 import com.smbbrowser.app.ui.common.qingzhouBouncePress
 import kotlinx.coroutines.delay
+import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.common.QingzhouMediaIcons
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -112,7 +108,7 @@ internal fun HomeFavoriteRow(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.FolderSpecial,
+                        imageVector = QingzhouIcons.FolderSpecial,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp),
@@ -135,7 +131,7 @@ internal fun HomeFavoriteRow(
                     )
                 }
                 Icon(
-                    imageVector = Icons.Rounded.ChevronRight,
+                    imageVector = QingzhouIcons.ChevronRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
                     modifier = Modifier.size(18.dp),
@@ -148,7 +144,7 @@ internal fun HomeFavoriteRow(
         ) {
             QingzhouDropdownItem(
                 text = "打开目录",
-                leadingIcon = Icons.Rounded.FolderOpen,
+                leadingIcon = QingzhouIcons.FolderOpen,
                 onClick = {
                     menuExpanded = false
                     onClick()
@@ -156,7 +152,7 @@ internal fun HomeFavoriteRow(
             )
             QingzhouDropdownItem(
                 text = "取消常用目录",
-                leadingIcon = Icons.Rounded.DeleteOutline,
+                leadingIcon = QingzhouIcons.Delete,
                 destructive = true,
                 onClick = {
                     menuExpanded = false
@@ -213,14 +209,14 @@ internal fun HomeFavoriteGridCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.FolderSpecial,
+                            imageVector = QingzhouIcons.FolderSpecial,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(19.dp),
                         )
                     }
                     Icon(
-                        imageVector = Icons.Rounded.ChevronRight,
+                        imageVector = QingzhouIcons.ChevronRight,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.42f),
                         modifier = Modifier.size(16.dp),
@@ -249,7 +245,7 @@ internal fun HomeFavoriteGridCard(
         ) {
             QingzhouDropdownItem(
                 text = "打开目录",
-                leadingIcon = Icons.Rounded.FolderOpen,
+                leadingIcon = QingzhouIcons.FolderOpen,
                 onClick = {
                     menuExpanded = false
                     onClick()
@@ -257,7 +253,7 @@ internal fun HomeFavoriteGridCard(
             )
             QingzhouDropdownItem(
                 text = "取消常用目录",
-                leadingIcon = Icons.Rounded.DeleteOutline,
+                leadingIcon = QingzhouIcons.Delete,
                 destructive = true,
                 onClick = {
                     menuExpanded = false
@@ -357,7 +353,7 @@ internal fun RecentFileGridCard(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.PlayArrow,
+                                imageVector = QingzhouMediaIcons.Play,
                                 contentDescription = null,
                                 tint = Color.White,
                                 modifier = Modifier.size(16.dp),
@@ -444,7 +440,7 @@ internal fun RecentFileGridCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.FolderOpen,
+                            imageVector = QingzhouIcons.FolderOpen,
                             contentDescription = "定位所在文件夹",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                             modifier = Modifier.size(14.dp),
@@ -461,7 +457,7 @@ internal fun RecentFileGridCard(
             ) {
                 QingzhouDropdownItem(
                     text = "定位所在文件夹",
-                    leadingIcon = Icons.Rounded.FolderOpen,
+                    leadingIcon = QingzhouIcons.FolderOpen,
                     onClick = {
                         menuExpanded = false
                         onLocate()
@@ -559,7 +555,7 @@ internal fun RecentFileRowCard(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.PlayArrow,
+                                imageVector = QingzhouMediaIcons.Play,
                                 contentDescription = null,
                                 tint = Color.White,
                                 modifier = Modifier.size(13.dp),
@@ -599,7 +595,7 @@ internal fun RecentFileRowCard(
                     size = 32.dp,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.FolderOpen,
+                        imageVector = QingzhouIcons.FolderOpen,
                         contentDescription = "定位所在文件夹",
                         modifier = Modifier.size(16.dp),
                     )
@@ -614,7 +610,7 @@ internal fun RecentFileRowCard(
             ) {
                 QingzhouDropdownItem(
                     text = "定位所在文件夹",
-                    leadingIcon = Icons.Rounded.FolderOpen,
+                    leadingIcon = QingzhouIcons.FolderOpen,
                     onClick = {
                         menuExpanded = false
                         onLocate()
@@ -755,7 +751,7 @@ internal fun MemoryShowcaseCard(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
+                        imageVector = QingzhouMediaIcons.Play,
                         contentDescription = "视频",
                         tint = Color.White,
                         modifier = Modifier.size(17.dp),
@@ -777,7 +773,7 @@ internal fun MemoryShowcaseCard(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Rounded.FolderOpen,
+                        imageVector = QingzhouIcons.FolderOpen,
                         contentDescription = "定位所在文件夹",
                         tint = Color.White,
                         modifier = Modifier.size(15.dp),
@@ -815,7 +811,7 @@ internal fun MemoryShowcaseCard(
         ) {
             QingzhouDropdownItem(
                 text = "定位所在文件夹",
-                leadingIcon = Icons.Rounded.FolderOpen,
+                leadingIcon = QingzhouIcons.FolderOpen,
                 onClick = {
                     menuExpanded = false
                     onLocate()

@@ -21,19 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Save
-import androidx.compose.material.icons.rounded.TextDecrease
-import androidx.compose.material.icons.rounded.TextIncrease
-import androidx.compose.material.icons.rounded.Visibility
 import com.smbbrowser.app.ui.common.QingzhouSpinner
 import com.smbbrowser.app.ui.common.QingzhouPrimaryButton
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -80,6 +67,8 @@ import kotlinx.coroutines.launch
 import java.io.ByteArrayInputStream
 import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
+import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.common.QingzhouMediaIcons
 
 private const val MAX_TEXT_PREVIEW_BYTES = 4 * 1024 * 1024
 
@@ -186,7 +175,7 @@ fun TextViewerScreen(
             TopAppBar(
                 navigationIcon = {
                     QingzhouIconButton(onClick = handleExit) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "关闭")
+                        Icon(QingzhouIcons.ArrowBack, contentDescription = "关闭")
                     }
                 },
                 title = {
@@ -229,7 +218,7 @@ fun TextViewerScreen(
                                     )
                                 } else {
                                     Icon(
-                                        imageVector = Icons.Rounded.Save,
+                                        imageVector = QingzhouIcons.Save,
                                         contentDescription = "保存到服务器",
                                         tint = MaterialTheme.colorScheme.primary,
                                     )
@@ -238,7 +227,7 @@ fun TextViewerScreen(
                         }
                         QingzhouIconButton(onClick = { isEditing = !isEditing }) {
                             Icon(
-                                imageVector = if (isEditing) Icons.Rounded.Visibility else Icons.Rounded.Edit,
+                                imageVector = if (isEditing) QingzhouIcons.Visibility else QingzhouIcons.Edit,
                                 contentDescription = if (isEditing) "切换到阅读模式" else "编辑文本",
                                 tint = if (isEditing) {
                                     MaterialTheme.colorScheme.primary
@@ -251,7 +240,7 @@ fun TextViewerScreen(
 
                     Box {
                         QingzhouIconButton(onClick = { moreMenuExpanded = true }) {
-                            Icon(Icons.Rounded.MoreVert, contentDescription = "更多选项")
+                            Icon(QingzhouIcons.MoreVert, contentDescription = "更多选项")
                         }
                         QingzhouDropdownMenu(
                             expanded = moreMenuExpanded,
@@ -259,21 +248,21 @@ fun TextViewerScreen(
                         ) {
                             QingzhouDropdownItem(
                                 text = "增大字号 (${fontSizeSp.toInt()}sp)",
-                                leadingIcon = Icons.Rounded.TextIncrease,
+                                leadingIcon = QingzhouMediaIcons.TextIncrease,
                                 onClick = {
                                     fontSizeSp = (fontSizeSp + 2f).coerceAtMost(24f)
                                 },
                             )
                             QingzhouDropdownItem(
                                 text = "减小字号",
-                                leadingIcon = Icons.Rounded.TextDecrease,
+                                leadingIcon = QingzhouMediaIcons.TextDecrease,
                                 onClick = {
                                     fontSizeSp = (fontSizeSp - 2f).coerceAtLeast(11f)
                                 },
                             )
                             QingzhouDropdownItem(
                                 text = "等宽字体",
-                                leadingIcon = Icons.Rounded.Code,
+                                leadingIcon = QingzhouIcons.Code,
                                 selected = useMonospace,
                                 onClick = {
                                     useMonospace = !useMonospace
@@ -284,7 +273,7 @@ fun TextViewerScreen(
                             if (originalContent != null) {
                                 QingzhouDropdownItem(
                                     text = "复制全文",
-                                    leadingIcon = Icons.Rounded.ContentCopy,
+                                    leadingIcon = QingzhouIcons.Copy,
                                     onClick = {
                                         moreMenuExpanded = false
                                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -300,7 +289,7 @@ fun TextViewerScreen(
                             }
                             QingzhouDropdownItem(
                                 text = "用其他应用打开",
-                                leadingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
+                                leadingIcon = QingzhouIcons.OpenInNew,
                                 onClick = {
                                     moreMenuExpanded = false
                                     onOpenExternal()
@@ -308,7 +297,7 @@ fun TextViewerScreen(
                             )
                             QingzhouDropdownItem(
                                 text = "下载到本地",
-                                leadingIcon = Icons.Rounded.Download,
+                                leadingIcon = QingzhouIcons.Download,
                                 onClick = {
                                     moreMenuExpanded = false
                                     onDownload()
@@ -369,7 +358,7 @@ fun TextViewerScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.ErrorOutline,
+                            imageVector = QingzhouIcons.ErrorOutline,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error,
                         )

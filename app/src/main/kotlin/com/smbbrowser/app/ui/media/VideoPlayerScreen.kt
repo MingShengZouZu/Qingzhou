@@ -27,13 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeOff
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.Brightness6
-import androidx.compose.material.icons.rounded.FastForward
-import androidx.compose.material.icons.rounded.FastRewind
-import androidx.compose.material.icons.rounded.Lock
 import com.smbbrowser.app.ui.common.QingzhouSpinner
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -84,6 +77,8 @@ import java.io.File
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.common.QingzhouMediaIcons
 
 private val SPEED_OPTIONS = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
 
@@ -383,7 +378,7 @@ fun VideoPlayerScreen(
                             holdLockedNow = isSpeedLocked
                             lockAnchorY = downY
                             hudState = CompactHudState(
-                                icon = if (isSpeedLocked) Icons.Rounded.Lock else Icons.Rounded.FastForward,
+                                icon = if (isSpeedLocked) QingzhouIcons.Lock else QingzhouMediaIcons.FastForward,
                                 label = if (isSpeedLocked) "2.0x 已锁定 · 上滑取消" else "2.0x · 下滑锁定",
                             )
                         }
@@ -406,7 +401,7 @@ fun VideoPlayerScreen(
                                     isSpeedLocked = true
                                     playbackSpeed = 2.0f
                                     hudState = CompactHudState(
-                                        icon = Icons.Rounded.Lock,
+                                        icon = QingzhouIcons.Lock,
                                         label = "2.0x 已锁定 · 上滑取消",
                                     )
                                 } else if (holdLockedNow) {
@@ -417,7 +412,7 @@ fun VideoPlayerScreen(
                                         isSpeedLocked = false
                                         playbackSpeed = 1.0f
                                         hudState = CompactHudState(
-                                            icon = Icons.Rounded.FastForward,
+                                            icon = QingzhouMediaIcons.FastForward,
                                             label = "2.0x · 下滑锁定",
                                         )
                                     }
@@ -446,7 +441,7 @@ fun VideoPlayerScreen(
                                         (startPosMs + deltaMs).coerceAtLeast(0L)
                                     }
                                     val sign = if (deltaMs >= 0L) "+" else "-"
-                                    val icon = if (deltaMs >= 0L) Icons.Rounded.FastForward else Icons.Rounded.FastRewind
+                                    val icon = if (deltaMs >= 0L) QingzhouMediaIcons.FastForward else QingzhouMediaIcons.FastRewind
                                     hudState = CompactHudState(
                                         icon = icon,
                                         label = "$sign${formatDurationMs(abs(deltaMs))}  ${formatDurationMs(targetSeekMs)}",
@@ -461,7 +456,7 @@ fun VideoPlayerScreen(
                                         win.attributes = lp
                                     }
                                     hudState = CompactHudState(
-                                        icon = Icons.Rounded.Brightness6,
+                                        icon = QingzhouMediaIcons.Brightness,
                                         label = "亮度 ${(next * 100).roundToInt()}%",
                                         progress = next,
                                     )
@@ -474,9 +469,9 @@ fun VideoPlayerScreen(
                                         am.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, 0)
                                     }
                                     val icon = if (next <= 0.01f) {
-                                        Icons.AutoMirrored.Rounded.VolumeOff
+                                        QingzhouMediaIcons.VolumeOff
                                     } else {
-                                        Icons.AutoMirrored.Rounded.VolumeUp
+                                        QingzhouMediaIcons.VolumeUp
                                     }
                                     hudState = CompactHudState(
                                         icon = icon,
@@ -580,7 +575,7 @@ fun VideoPlayerScreen(
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Lock,
+                        imageVector = QingzhouIcons.Lock,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primaryContainer,
                         modifier = Modifier.size(13.dp),

@@ -38,10 +38,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -292,7 +288,7 @@ fun QingzhouDropdownItem(
             )
             if (selected) {
                 Icon(
-                    imageVector = Icons.Rounded.Check,
+                    imageVector = QingzhouIcons.Check,
                     contentDescription = null,
                     tint = primaryColor,
                     modifier = Modifier.size(17.dp),
@@ -351,7 +347,7 @@ fun QingzhouSearchField(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Rounded.Search,
+                imageVector = QingzhouIcons.Search,
                 contentDescription = null,
                 tint = if (value.isNotEmpty()) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
@@ -386,7 +382,7 @@ fun QingzhouSearchField(
                     size = 26.dp,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Close,
+                        imageVector = QingzhouIcons.Close,
                         contentDescription = "清空",
                         modifier = Modifier.size(16.dp),
                     )

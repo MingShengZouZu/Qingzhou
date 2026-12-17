@@ -16,11 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -45,6 +40,7 @@ import com.smbbrowser.app.ui.common.QingzhouSwitch
 import com.smbbrowser.app.ui.common.QingzhouTextField
 import com.smbbrowser.app.ui.common.QingzhouTonalButton
 import kotlinx.coroutines.launch
+import com.smbbrowser.app.ui.common.QingzhouIcons
 
 @Suppress("CyclomaticComplexMethod")
 @Composable
@@ -195,7 +191,7 @@ fun ServerEditorSheet(
                         trailingIcon = {
                             QingzhouIconButton(onClick = { showPassword = !showPassword }) {
                                 Icon(
-                                    imageVector = if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                    imageVector = if (showPassword) QingzhouIcons.VisibilityOff else QingzhouIcons.Visibility,
                                     contentDescription = if (showPassword) "隐藏密码" else "显示密码",
                                 )
                             }
@@ -234,7 +230,7 @@ fun ServerEditorSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = if (ok) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
+                            imageVector = if (ok) QingzhouIcons.CheckCircle else QingzhouIcons.ErrorOutline,
                             contentDescription = null,
                             tint = if (ok) {
                                 MaterialTheme.colorScheme.onTertiaryContainer

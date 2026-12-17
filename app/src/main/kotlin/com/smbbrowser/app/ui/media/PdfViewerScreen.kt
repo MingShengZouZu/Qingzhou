@@ -27,11 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.Card
 import com.smbbrowser.app.ui.common.QingzhouPrimaryButton
 import androidx.compose.material3.CardDefaults
@@ -76,6 +71,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.smbbrowser.app.ui.common.QingzhouIcons
 
 private class PdfRenderSession(
     val pfd: ParcelFileDescriptor,
@@ -156,7 +152,7 @@ fun PdfViewerScreen(
             TopAppBar(
                 navigationIcon = {
                     QingzhouIconButton(onClick = onClose) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "关闭")
+                        Icon(QingzhouIcons.ArrowBack, contentDescription = "关闭")
                     }
                 },
                 title = {
@@ -182,10 +178,10 @@ fun PdfViewerScreen(
                 },
                 actions = {
                     QingzhouIconButton(onClick = onOpenExternal) {
-                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = "用其他应用打开")
+                        Icon(QingzhouIcons.OpenInNew, contentDescription = "用其他应用打开")
                     }
                     QingzhouIconButton(onClick = onDownload) {
-                        Icon(Icons.Rounded.Download, contentDescription = "下载 PDF")
+                        Icon(QingzhouIcons.Download, contentDescription = "下载 PDF")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -267,7 +263,7 @@ fun PdfViewerScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.ErrorOutline,
+                            imageVector = QingzhouIcons.ErrorOutline,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error,
                         )
