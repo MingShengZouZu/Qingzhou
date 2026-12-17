@@ -76,6 +76,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.smbbrowser.app.ClipboardMode
 import com.smbbrowser.app.FileClipboard
+import com.smbbrowser.app.data.media.NaturalEpisodeSorter
 import com.smbbrowser.app.data.media.ThumbnailLoader
 import com.smbbrowser.app.data.smb.SmbPathUtils
 import com.smbbrowser.app.data.model.BrowserViewMode
@@ -106,6 +107,7 @@ import com.smbbrowser.app.ui.common.SpeedDialAction
 import com.smbbrowser.app.ui.common.cascadeItem
 import com.smbbrowser.app.ui.common.rememberCascadeProgress
 
+@Suppress("CyclomaticComplexMethod")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BrowserScreen(
@@ -125,7 +127,7 @@ fun BrowserScreen(
     onPickUploadFiles: () -> Unit,
     onOpenTransfers: () -> Unit,
     onOpenImageGallery: (images: List<SmbFileItem>, initialIndex: Int) -> Unit,
-    onOpenVideoPlayer: (item: SmbFileItem, subtitles: List<SmbFileItem>) -> Unit,
+    onOpenVideoPlayer: (item: SmbFileItem, playlist: List<SmbFileItem>, subtitles: List<SmbFileItem>) -> Unit,
     onOpenAudioPlayer: (item: SmbFileItem, playlist: List<SmbFileItem>, lyrics: List<SmbFileItem>) -> Unit = { _, _, _ -> },
     onOpenTextViewer: (item: SmbFileItem) -> Unit = {},
     onOpenPdfViewer: (item: SmbFileItem) -> Unit = {},
@@ -688,8 +690,10 @@ fun BrowserScreen(
                                             val idx = imgs.indexOfFirst { it.path == item.path }.coerceAtLeast(0)
                                             onOpenImageGallery(imgs, idx)
                                         } else if (item.category == FileCategory.VIDEO) {
+                                            val rawVideos = state.rawItems.filter { it.category == FileCategory.VIDEO }
+                                            val videos = NaturalEpisodeSorter.sortEpisodes(rawVideos)
                                             val subs = state.rawItems.filter { it.isSubtitle }
-                                            onOpenVideoPlayer(item, subs)
+                                            onOpenVideoPlayer(item, videos, subs)
                                         } else if (item.category == FileCategory.AUDIO) {
                                             val playlist = state.visibleItems.filter { it.category == FileCategory.AUDIO }
                                             val lyrics = state.rawItems.filter { it.isLyrics }
@@ -792,8 +796,10 @@ fun BrowserScreen(
                                             val idx = imgs.indexOfFirst { it.path == item.path }.coerceAtLeast(0)
                                             onOpenImageGallery(imgs, idx)
                                         } else if (item.category == FileCategory.VIDEO) {
+                                            val rawVideos = state.rawItems.filter { it.category == FileCategory.VIDEO }
+                                            val videos = NaturalEpisodeSorter.sortEpisodes(rawVideos)
                                             val subs = state.rawItems.filter { it.isSubtitle }
-                                            onOpenVideoPlayer(item, subs)
+                                            onOpenVideoPlayer(item, videos, subs)
                                         } else if (item.category == FileCategory.AUDIO) {
                                             val playlist = state.visibleItems.filter { it.category == FileCategory.AUDIO }
                                             val lyrics = state.rawItems.filter { it.isLyrics }
