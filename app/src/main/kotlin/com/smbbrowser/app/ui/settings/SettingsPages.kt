@@ -21,8 +21,6 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +52,7 @@ import com.smbbrowser.app.ui.common.QingzhouSwitch
 import com.smbbrowser.app.ui.common.QingzhouTonalButton
 import java.io.File
 import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.theme.QingzhouGlassCard
 
 internal data class CacheStats(val fileCount: Int, val totalBytes: Long)
 
@@ -67,7 +66,6 @@ internal fun AppearanceSettingsPage(
     onReduceMotionChange: (Boolean) -> Unit,
     onPlumSnowBackdropChange: (Boolean) -> Unit,
 ) {
-    val cardBorder = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
 
     Column(
         modifier = Modifier
@@ -76,13 +74,8 @@ internal fun AppearanceSettingsPage(
             .padding(start = 16.dp, end = 16.dp, top = topPadding + 8.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -131,13 +124,8 @@ internal fun AppearanceSettingsPage(
             }
         }
 
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
@@ -171,7 +159,6 @@ internal fun InteractionSettingsPage(
     onFavoriteBackToHomeChange: (Boolean) -> Unit,
     onMiniPlayerDefaultSideChange: (MiniPlayerSide) -> Unit,
 ) {
-    val cardBorder = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
 
     Column(
         modifier = Modifier
@@ -180,13 +167,8 @@ internal fun InteractionSettingsPage(
             .padding(start = 16.dp, end = 16.dp, top = topPadding + 8.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
@@ -209,13 +191,8 @@ internal fun InteractionSettingsPage(
             }
         }
 
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -258,7 +235,6 @@ internal fun BrowsingSettingsPage(
     onEnableThumbnailsChange: (Boolean) -> Unit,
     onBackgroundKeepAliveChange: (Boolean) -> Unit,
 ) {
-    val cardBorder = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
 
     Column(
         modifier = Modifier
@@ -267,13 +243,8 @@ internal fun BrowsingSettingsPage(
             .padding(start = 16.dp, end = 16.dp, top = topPadding + 8.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -303,13 +274,8 @@ internal fun BrowsingSettingsPage(
             }
         }
 
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
@@ -389,7 +355,6 @@ internal fun StorageSettingsPage(
     onPickDownloadDir: () -> Unit,
     onResetDownloadDir: () -> Unit,
 ) {
-    val cardBorder = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
 
     Column(
         modifier = Modifier
@@ -399,13 +364,8 @@ internal fun StorageSettingsPage(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         // Prewarm media index & thumbnail shader-style cache card
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -453,13 +413,8 @@ internal fun StorageSettingsPage(
         }
 
         // Cache card
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -514,13 +469,8 @@ internal fun StorageSettingsPage(
         }
 
         // Download directory card
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -586,7 +536,6 @@ internal fun AboutSettingsPage(
     onCheckUpdate: () -> Unit = {},
     onReplayOnboarding: () -> Unit,
 ) {
-    val cardBorder = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
 
     Column(
         modifier = Modifier
@@ -615,13 +564,8 @@ internal fun AboutSettingsPage(
             )
         }
 
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -646,13 +590,8 @@ internal fun AboutSettingsPage(
             }
         }
 
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
@@ -733,12 +672,11 @@ internal fun AboutSettingsPage(
             }
         }
 
-        Surface(
-            onClick = onReplayOnboarding,
+        QingzhouGlassCard(
             shape = RoundedCornerShape(16.dp),
-            border = cardBorder,
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onReplayOnboarding),
         ) {
             Row(
                 modifier = Modifier

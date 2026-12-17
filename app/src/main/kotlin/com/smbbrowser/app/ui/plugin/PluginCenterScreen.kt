@@ -61,6 +61,8 @@ import com.smbbrowser.app.ui.common.qingzhouDialogEnter
 import com.smbbrowser.plugin.sdk.QingzhouPluginIds
 import kotlinx.coroutines.launch
 import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.theme.QingzhouGlassCard
+import com.smbbrowser.app.ui.theme.qingzhouGlassSurface
 
 @Composable
 internal fun PluginCenterSettingsPage(
@@ -86,8 +88,6 @@ internal fun PluginCenterSettingsPage(
         }
     }
 
-    val cardBorder = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -96,13 +96,8 @@ internal fun PluginCenterSettingsPage(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         // Intro banner
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(20.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
@@ -167,7 +162,6 @@ internal fun PluginCenterSettingsPage(
         plugins.forEach { item ->
             PluginCard(
                 item = item,
-                cardBorder = cardBorder,
                 onDownload = { pluginManager.downloadAndInstallPlugin(item.spec.id) },
                 onCancelDownload = { pluginManager.cancelDownload(item.spec.id) },
                 onUninstall = {
@@ -204,7 +198,6 @@ internal fun PluginCenterSettingsPage(
 @Composable
 private fun PluginCard(
     item: PluginItemState,
-    cardBorder: BorderStroke,
     onDownload: () -> Unit,
     onCancelDownload: () -> Unit,
     onUninstall: () -> Unit,
@@ -221,13 +214,9 @@ private fun PluginCard(
     }
     val badgeShape = RoundedCornerShape(14.dp)
 
-    Card(
+    QingzhouGlassCard(
         shape = RoundedCornerShape(22.dp),
-        border = cardBorder,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        accentHalo = accent,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -406,15 +395,13 @@ fun PluginInstallPromptDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            shadowElevation = 2.dp,
+        Box(
             modifier = Modifier
                 .qingzhouDialogEnter()
                 .padding(horizontal = 24.dp)
                 .widthIn(max = 360.dp)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .qingzhouGlassSurface(shape = RoundedCornerShape(28.dp), elevated = true),
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),

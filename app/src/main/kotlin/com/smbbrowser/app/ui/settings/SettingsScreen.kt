@@ -90,6 +90,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
+import com.smbbrowser.app.ui.theme.QingzhouGlassCard
 
 private enum class SettingsSubPage(val title: String) {
     ROOT("设置"),
@@ -440,13 +442,9 @@ private fun SettingsCategoryHub(
     availableUpdateVersion: String?,
     onSelectPage: (SettingsSubPage) -> Unit,
 ) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val cardBorder = BorderStroke(
-        0.6.dp,
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.50f else 0.62f),
-    )
-    val cardBg = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = if (isDark) 0.88f else 0.92f)
-    val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.42f else 0.52f)
+    val g = LocalQingzhouGlass.current
+    val isDark = g.isDark
+    val dividerColor = g.hairlineDivider
 
     // Restrained Qingzhou palette: harmonious low-saturation accents matching the airy ink aesthetic
     val primaryAccent = MaterialTheme.colorScheme.primary
@@ -478,11 +476,8 @@ private fun SettingsCategoryHub(
             modifier = Modifier.padding(horizontal = 4.dp),
         )
 
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(22.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(containerColor = cardBg),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
@@ -527,11 +522,8 @@ private fun SettingsCategoryHub(
             modifier = Modifier.padding(horizontal = 4.dp),
         )
 
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(22.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(containerColor = cardBg),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
@@ -567,11 +559,8 @@ private fun SettingsCategoryHub(
             modifier = Modifier.padding(horizontal = 4.dp),
         )
 
-        Card(
+        QingzhouGlassCard(
             shape = RoundedCornerShape(22.dp),
-            border = cardBorder,
-            colors = CardDefaults.cardColors(containerColor = cardBg),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
@@ -802,11 +791,8 @@ private fun SettingsSearchResultsList(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (matches.isEmpty()) {
-            Card(
+            QingzhouGlassCard(
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-                border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
@@ -817,11 +803,9 @@ private fun SettingsSearchResultsList(
                 )
             }
         } else {
-            Card(
+            val g = LocalQingzhouGlass.current
+            QingzhouGlassCard(
                 shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-                border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -837,7 +821,7 @@ private fun SettingsSearchResultsList(
                             HorizontalDivider(
                                 modifier = Modifier.padding(start = 68.dp, end = 16.dp),
                                 thickness = 0.6.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                                color = g.hairlineDivider,
                             )
                         }
                     }

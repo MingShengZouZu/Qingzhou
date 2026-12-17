@@ -83,6 +83,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.smbbrowser.app.ui.common.QingzhouIcons
 import com.smbbrowser.app.ui.common.QingzhouMediaIcons
+import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
+import com.smbbrowser.app.ui.theme.QingzhouGlassCard
 
 internal data class CategoryFilterOption(
     val id: String,
@@ -349,11 +351,12 @@ fun CategoryMediaSheet(
                         )
                     }
                 }
+                val g = LocalQingzhouGlass.current
                 Surface(
                     onClick = onGoToDevices,
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+                    color = g.pillTop,
+                    border = BorderStroke(0.75.dp, g.rimStart.copy(alpha = if (g.isDark) 0.28f else 0.80f)),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
@@ -378,15 +381,16 @@ fun CategoryMediaSheet(
 
             if (records.isNotEmpty()) {
                 // Compact pill search bar
+                val g = LocalQingzhouGlass.current
                 Surface(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    color = g.pillTop,
                     border = BorderStroke(
-                        width = if (searchQuery.isNotEmpty()) 0.9.dp else 0.6.dp,
+                        width = if (searchQuery.isNotEmpty()) 0.95.dp else 0.75.dp,
                         color = if (searchQuery.isNotEmpty()) {
-                            accent.copy(alpha = 0.45f)
+                            accent.copy(alpha = if (g.isDark) 0.56f else 0.45f)
                         } else {
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                            g.rimStart.copy(alpha = if (g.isDark) 0.24f else 0.78f)
                         },
                     ),
                     modifier = Modifier
@@ -501,10 +505,8 @@ fun CategoryMediaSheet(
             }
 
             if (records.isEmpty()) {
-                Surface(
+                QingzhouGlassCard(
                     shape = RoundedCornerShape(22.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 18.dp, vertical = 20.dp),

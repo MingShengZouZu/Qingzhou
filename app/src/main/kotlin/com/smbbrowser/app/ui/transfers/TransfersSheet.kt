@@ -39,6 +39,7 @@ import com.smbbrowser.app.ui.common.QingzhouProgressBar
 import com.smbbrowser.app.ui.common.QingzhouSheetDialog
 import com.smbbrowser.app.data.smb.SmbPathUtils
 import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.theme.QingzhouGlassCard
 
 @Composable
 fun TransfersSheet(
@@ -169,10 +170,8 @@ private fun TransferTaskCard(
 ) {
     val isUpload = task.direction == TransferDirection.UPLOAD
 
-    Surface(
+    QingzhouGlassCard(
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(

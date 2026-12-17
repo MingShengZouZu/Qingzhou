@@ -2,6 +2,8 @@ package com.smbbrowser.app.ui.theme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -236,4 +238,26 @@ fun Modifier.qingzhouGlassSurface(
             )
         }
         .border(width = borderWidth, brush = rimBrush, shape = shape)
+}
+
+/**
+ * Convenience liquid glass card wrapper replacing opaque Material 3 [Card] containers
+ * across Settings, Plugin Center, Transfers, and secondary sheets.
+ */
+@Composable
+fun QingzhouGlassCard(
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(22.dp),
+    elevated: Boolean = false,
+    accentHalo: Color? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier.qingzhouGlassSurface(
+            shape = shape,
+            elevated = elevated,
+            accentHalo = accentHalo,
+        ),
+        content = content,
+    )
 }

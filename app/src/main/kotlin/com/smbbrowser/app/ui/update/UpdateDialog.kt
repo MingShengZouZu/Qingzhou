@@ -51,6 +51,7 @@ import com.smbbrowser.app.ui.common.QingzhouSpinner
 import com.smbbrowser.app.ui.common.QingzhouTonalButton
 import com.smbbrowser.app.ui.common.qingzhouDialogEnter
 import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.theme.qingzhouGlassSurface
 
 @Composable
 fun UpdateDialog(
@@ -87,20 +88,13 @@ fun UpdateDialog(
             dismissOnClickOutside = state.stage != UpdateStage.DOWNLOADING,
         ),
     ) {
-        Surface(
-            shape = shape,
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            shadowElevation = 2.dp,
+        Box(
             modifier = Modifier
                 .qingzhouDialogEnter()
                 .padding(horizontal = 24.dp, vertical = 24.dp)
                 .widthIn(max = 368.dp)
                 .fillMaxWidth()
-                .border(
-                    width = 0.8.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.45f else 0.6f),
-                    shape = shape,
-                ),
+                .qingzhouGlassSurface(shape = shape, elevated = true, borderWidth = 0.9.dp),
         ) {
             Column(
                 modifier = Modifier

@@ -68,6 +68,7 @@ import com.smbbrowser.app.ui.common.QingzhouPrimaryButton
 import com.smbbrowser.app.ui.common.qingzhouDialogEnter
 import kotlinx.coroutines.launch
 import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.theme.qingzhouGlassSurface
 import com.smbbrowser.app.ui.common.QingzhouMediaIcons
 
 private enum class OnboardingStageType {
@@ -168,17 +169,11 @@ fun OnboardingScreen(
     )
 
     val cardShape = RoundedCornerShape(32.dp)
-    val cardBg = if (isDark) Color(0xFF141922) else Color(0xFFFAFBFD)
 
-    Surface(
-        shape = cardShape,
-        color = cardBg,
-        border = BorderStroke(
-            width = 0.8.dp,
-            color = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFF0F172A).copy(alpha = 0.08f),
-        ),
-        shadowElevation = 4.dp,
-        modifier = modifier.fillMaxWidth(),
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .qingzhouGlassSurface(shape = cardShape, elevated = true, borderWidth = 0.9.dp),
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             // Subtle atmospheric porcelain glow that shifts with the active slide accent
