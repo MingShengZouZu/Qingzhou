@@ -34,8 +34,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -68,6 +66,8 @@ import com.smbbrowser.app.ui.common.QingzhouPrimaryButton
 import com.smbbrowser.app.ui.common.QingzhouSwitch
 import com.smbbrowser.app.ui.common.QingzhouTextField
 import com.smbbrowser.app.ui.common.QingzhouTonalButton
+import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
+import com.smbbrowser.app.ui.theme.qingzhouGlassSurface
 import com.smbbrowser.app.ui.common.qingzhouBouncePress
 import com.smbbrowser.app.ui.common.LocalReduceMotion
 import kotlinx.coroutines.launch
@@ -99,28 +99,33 @@ internal fun ServerCard(
         label = "server_expand_arrow_${server.id}",
     )
 
-    Card(
-        shape = RoundedCornerShape(22.dp),
-        border = BorderStroke(
-            width = when {
-                isDragging -> 1.2.dp
-                isExpanded -> 1.dp
-                else -> 0.6.dp
-            },
-            color = when {
-                isDragging -> MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
-                isExpanded -> MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-            },
-        ),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    val cardShape = RoundedCornerShape(22.dp)
+    val g = LocalQingzhouGlass.current
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .then(
                 if (!isExpanded) Modifier.qingzhouBouncePress(headerInteraction, pressedScale = 0.96f) else Modifier,
+            )
+            .qingzhouGlassSurface(
+                shape = cardShape,
+                elevated = isDragging || isExpanded,
+                borderWidth = when {
+                    isDragging -> 1.2.dp
+                    isExpanded -> 1.dp
+                    else -> 0.85.dp
+                },
+            )
+            .then(
+                if (isDragging || isExpanded) {
+                    Modifier.border(
+                        width = if (isDragging) 1.2.dp else 1.dp,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = if (isDragging) 0.68f else 0.38f),
+                        shape = cardShape,
+                    )
+                } else {
+                    Modifier
+                },
             )
             .then(
                 if (showDragHandle && !isExpanded) {
@@ -152,8 +157,8 @@ internal fun ServerCard(
                 .padding(start = 16.dp, top = 14.dp, bottom = 14.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-            val deviceAccent = if (isDark) Color(0xFF34D399) else Color(0xFF059669)
+            val isDark = g.isDark
+            val deviceAccent = if (isDark) Color(0xFF9BCEFF) else Color(0xFF1E4266)
             val iconShape = RoundedCornerShape(15.dp)
             Box(modifier = Modifier.size(48.dp)) {
                 Box(

@@ -52,6 +52,8 @@ import com.smbbrowser.app.ui.common.AiryStatusView
 import com.smbbrowser.app.ui.common.FileCategoryBadge
 import com.smbbrowser.app.ui.common.QingzhouIcons
 import com.smbbrowser.app.ui.common.QingzhouMediaIcons
+import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
+import com.smbbrowser.app.ui.theme.qingzhouGlassSurface
 
 private val CardCornerShape = RoundedCornerShape(22.dp)
 
@@ -91,23 +93,23 @@ internal fun FileListRow(
         }
     }
 
-    val bgColor = if (selected) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.52f)
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerLowest
-    }
-    val borderColor = if (selected) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-    } else {
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-    }
+    val g = LocalQingzhouGlass.current
+    val selectedBg = if (g.isDark) g.primaryBtnTop else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.62f)
+    val selectedBorder = if (g.isDark) g.primaryBtnBorder else MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(CardCornerShape)
-            .background(bgColor)
-            .border(width = if (selected) 1.dp else 0.5.dp, color = borderColor, shape = CardCornerShape)
+            .then(
+                if (selected) {
+                    Modifier
+                        .clip(CardCornerShape)
+                        .background(selectedBg)
+                        .border(width = 1.dp, color = selectedBorder, shape = CardCornerShape)
+                } else {
+                    Modifier.qingzhouGlassSurface(shape = CardCornerShape)
+                },
+            )
             .then(
                 if (!item.isDirectory) {
                     Modifier.onGloballyPositioned { coords -> coordsRef[0] = coords }
@@ -262,15 +264,12 @@ internal fun FileGridCard(
         }
     }
 
-    val bgColor = if (selected) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.52f)
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerLowest
-    }
+    val g = LocalQingzhouGlass.current
+    val selectedBg = if (g.isDark) g.primaryBtnTop else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.62f)
     val borderColor = if (selected) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+        if (g.isDark) g.primaryBtnBorder else MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
     } else {
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+        g.rimStart.copy(alpha = if (g.isDark) 0.30f else 0.78f)
     }
 
     val bmp = thumbnail
@@ -382,9 +381,16 @@ internal fun FileGridCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(CardCornerShape)
-            .background(bgColor)
-            .border(width = if (selected) 1.dp else 0.5.dp, color = borderColor, shape = CardCornerShape)
+            .then(
+                if (selected) {
+                    Modifier
+                        .clip(CardCornerShape)
+                        .background(selectedBg)
+                        .border(width = 1.dp, color = borderColor, shape = CardCornerShape)
+                } else {
+                    Modifier.qingzhouGlassSurface(shape = CardCornerShape)
+                },
+            )
             .then(
                 if (!item.isDirectory) {
                     Modifier.onGloballyPositioned { coords -> coordsRef[0] = coords }

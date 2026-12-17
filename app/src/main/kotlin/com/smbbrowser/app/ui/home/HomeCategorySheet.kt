@@ -91,10 +91,10 @@ internal data class CategoryFilterOption(
 )
 
 internal fun categoryAccentColor(type: QuickMediaType, isDark: Boolean): Color = when (type) {
-    QuickMediaType.PHOTOS -> if (isDark) Color(0xFF34D399) else Color(0xFF059669)
-    QuickMediaType.VIDEOS -> if (isDark) Color(0xFFFB7185) else Color(0xFFE11D48)
-    QuickMediaType.DOCUMENTS -> if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB)
-    QuickMediaType.AUDIO -> if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)
+    QuickMediaType.PHOTOS -> if (isDark) Color(0xFFF5A3B7) else Color(0xFFC44E67)
+    QuickMediaType.VIDEOS -> if (isDark) Color(0xFF9BCEFF) else Color(0xFF29649E)
+    QuickMediaType.DOCUMENTS -> if (isDark) Color(0xFF7EE3CE) else Color(0xFF207867)
+    QuickMediaType.AUDIO -> if (isDark) Color(0xFFC9B3FF) else Color(0xFF6A4CB0)
 }
 
 internal fun buildCategoryFilterOptions(type: QuickMediaType): List<CategoryFilterOption> {

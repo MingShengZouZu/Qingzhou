@@ -97,6 +97,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.smbbrowser.app.ui.common.QingzhouIcons
+import com.smbbrowser.app.ui.theme.qingzhouGlassSurface
 
 @Suppress("CyclomaticComplexMethod")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -455,13 +456,12 @@ fun ServersScreen(
 
                         if (displayedServers.isEmpty() && searchQuery.isNotBlank()) {
                             item(key = "devices_search_empty") {
-                                Surface(
-                                    shape = RoundedCornerShape(20.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                    border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                                Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(top = 8.dp),
+                                        .padding(top = 8.dp)
+                                        .qingzhouGlassSurface(shape = RoundedCornerShape(20.dp)),
+                                    contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
                                         text = "未找到包含“${searchQuery.trim()}”的设备",

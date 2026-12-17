@@ -65,13 +65,15 @@ import com.smbbrowser.app.ui.common.ShimmerListSkeleton
 import com.smbbrowser.app.ui.common.cascadeItem
 import com.smbbrowser.app.ui.common.rememberCascadeProgress
 import com.smbbrowser.app.ui.theme.FolderAccent
+import com.smbbrowser.app.ui.theme.FolderAccentDark
+import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
+import com.smbbrowser.app.ui.theme.qingzhouGlassSurface
 import kotlinx.coroutines.delay
 import com.smbbrowser.app.ui.common.QingzhouIcons
 
 private val sharesMemoryCache = mutableMapOf<String, List<SmbShareEntry>>()
 private val ShareCardShape = RoundedCornerShape(22.dp)
 private val ShareBadgeShape = RoundedCornerShape(14.dp)
-private val ShareBadgeBg = FolderAccent.copy(alpha = 0.15f)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -270,8 +272,8 @@ fun SharesScreen(
                         batchKey = revealKey,
                         durationMs = QingzhouMotion.LIST_CASCADE_DURATION_MS,
                     )
-                    val cardBg = MaterialTheme.colorScheme.surfaceContainerLowest
-                    val cardBorder = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                    val g = LocalQingzhouGlass.current
+                    val folderTint = if (g.isDark) FolderAccentDark else FolderAccent
                     val chevronTint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                     LazyColumn(
                         state = listState,
@@ -315,24 +317,23 @@ fun SharesScreen(
                                         maxAnimatedIndex = 10,
                                         slideX = QingzhouMotion.LIST_SLIDE_X_PX,
                                     )
-                                    .clip(ShareCardShape)
-                                    .background(cardBg)
-                                    .border(width = 0.5.dp, color = cardBorder, shape = ShareCardShape)
+                                    .qingzhouGlassSurface(shape = ShareCardShape)
                                     .clickable { onSelectShare(share.name) }
                                     .padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(46.dp)
-                                        .background(ShareBadgeBg, ShareBadgeShape),
+                                        .size(44.dp)
+                                        .background(folderTint.copy(alpha = if (g.isDark) 0.14f else 0.11f), ShareBadgeShape)
+                                        .border(0.7.dp, folderTint.copy(alpha = if (g.isDark) 0.26f else 0.16f), ShareBadgeShape),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Icon(
                                         imageVector = QingzhouIcons.FolderShared,
                                         contentDescription = null,
-                                        tint = FolderAccent,
-                                        modifier = Modifier.size(26.dp),
+                                        tint = folderTint,
+                                        modifier = Modifier.size(24.dp),
                                     )
                                 }
                                 Spacer(Modifier.width(14.dp))

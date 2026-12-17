@@ -66,6 +66,10 @@ import com.smbbrowser.app.ui.common.qingzhouBouncePress
 import kotlinx.coroutines.delay
 import com.smbbrowser.app.ui.common.QingzhouIcons
 import com.smbbrowser.app.ui.common.QingzhouMediaIcons
+import com.smbbrowser.app.ui.theme.FolderAccent
+import com.smbbrowser.app.ui.theme.FolderAccentDark
+import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
+import com.smbbrowser.app.ui.theme.qingzhouGlassSurface
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -74,17 +78,17 @@ internal fun HomeFavoriteRow(
     onClick: () -> Unit,
     onRemove: () -> Unit,
 ) {
+    val g = LocalQingzhouGlass.current
+    val folderTint = if (g.isDark) FolderAccentDark else FolderAccent
     val interaction = remember { MutableInteractionSource() }
     var menuExpanded by remember { mutableStateOf(false) }
+    val rowShape = RoundedCornerShape(18.dp)
     Box(modifier = Modifier.fillMaxWidth()) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .qingzhouBouncePress(interaction, pressedScale = 0.965f)
-                .clip(RoundedCornerShape(18.dp))
+                .qingzhouGlassSurface(shape = rowShape)
                 .combinedClickable(
                     interactionSource = interaction,
                     indication = LocalIndication.current,
@@ -99,19 +103,14 @@ internal fun HomeFavoriteRow(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .background(
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-                            RoundedCornerShape(12.dp),
-                        ),
+                    modifier = Modifier.size(34.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = QingzhouIcons.FolderSpecial,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
+                        tint = folderTint,
+                        modifier = Modifier.size(22.dp),
                     )
                 }
                 Spacer(Modifier.width(12.dp))
@@ -171,17 +170,17 @@ internal fun HomeFavoriteGridCard(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val g = LocalQingzhouGlass.current
+    val folderTint = if (g.isDark) FolderAccentDark else FolderAccent
     val interaction = remember { MutableInteractionSource() }
     var menuExpanded by remember { mutableStateOf(false) }
+    val cardShape = RoundedCornerShape(18.dp)
     Box(modifier = modifier) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .qingzhouBouncePress(interaction, pressedScale = 0.955f)
-                .clip(RoundedCornerShape(18.dp))
+                .qingzhouGlassSurface(shape = cardShape)
                 .combinedClickable(
                     interactionSource = interaction,
                     indication = LocalIndication.current,
@@ -199,22 +198,12 @@ internal fun HomeFavoriteGridCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .background(
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-                                RoundedCornerShape(11.dp),
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = QingzhouIcons.FolderSpecial,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(19.dp),
-                        )
-                    }
+                    Icon(
+                        imageVector = QingzhouIcons.FolderSpecial,
+                        contentDescription = null,
+                        tint = folderTint,
+                        modifier = Modifier.size(22.dp),
+                    )
                     Icon(
                         imageVector = QingzhouIcons.ChevronRight,
                         contentDescription = null,
@@ -299,14 +288,11 @@ internal fun RecentFileGridCard(
     val rootView = LocalView.current.rootView
     val coordsRef = remember { arrayOfNulls<LayoutCoordinates>(1) }
     Box(modifier = modifier) {
-        Surface(
-            shape = cardShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .qingzhouBouncePress(interaction, pressedScale = 0.955f)
-                .clip(cardShape)
+                .qingzhouGlassSurface(shape = cardShape)
                 .onGloballyPositioned { coordsRef[0] = it }
                 .combinedClickable(
                     interactionSource = interaction,
@@ -502,14 +488,11 @@ internal fun RecentFileRowCard(
     val rootView = LocalView.current.rootView
     val coordsRef = remember { arrayOfNulls<LayoutCoordinates>(1) }
     Box(modifier = Modifier.fillMaxWidth()) {
-        Surface(
-            shape = rowShape,
-            border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .qingzhouBouncePress(cardInteraction, pressedScale = 0.96f)
-                .clip(rowShape)
+                .qingzhouGlassSurface(shape = rowShape)
                 .onGloballyPositioned { coordsRef[0] = it }
                 .combinedClickable(
                     interactionSource = cardInteraction,
