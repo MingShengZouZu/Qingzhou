@@ -54,7 +54,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.smbbrowser.app.ui.common.QingzhouIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -209,16 +209,16 @@ fun BrowserScreen(
             if (state.isSelectionMode) {
                 TopAppBar(
                     navigationIcon = {
-                        IconButton(onClick = { controller.clearSelection() }) {
+                        QingzhouIconButton(onClick = { controller.clearSelection() }) {
                             Icon(Icons.Rounded.Close, contentDescription = "取消选择")
                         }
                     },
                     title = { Text("已选 ${state.selectedPaths.size} 项") },
                     actions = {
-                        IconButton(onClick = { controller.selectAll() }) {
+                        QingzhouIconButton(onClick = { controller.selectAll() }) {
                             Icon(Icons.Rounded.SelectAll, contentDescription = "全选")
                         }
-                        IconButton(
+                        QingzhouIconButton(
                             onClick = {
                                 val selected = state.visibleItems.filter { it.path in state.selectedPaths }
                                 onSetClipboard(ClipboardMode.COPY, selected)
@@ -227,7 +227,7 @@ fun BrowserScreen(
                         ) {
                             Icon(Icons.Rounded.ContentCopy, contentDescription = "复制所选")
                         }
-                        IconButton(
+                        QingzhouIconButton(
                             onClick = {
                                 val selected = state.visibleItems.filter { it.path in state.selectedPaths }
                                 onSetClipboard(ClipboardMode.MOVE, selected)
@@ -236,7 +236,7 @@ fun BrowserScreen(
                         ) {
                             Icon(Icons.AutoMirrored.Rounded.DriveFileMove, contentDescription = "移动所选")
                         }
-                        IconButton(
+                        QingzhouIconButton(
                             onClick = {
                                 val selected = state.visibleItems.filter { it.path in state.selectedPaths }
                                 controller.downloadItems(selected)
@@ -244,7 +244,7 @@ fun BrowserScreen(
                         ) {
                             Icon(Icons.Rounded.Download, contentDescription = "下载所选")
                         }
-                        IconButton(
+                        QingzhouIconButton(
                             onClick = {
                                 deleteTargets = state.visibleItems.filter { it.path in state.selectedPaths }
                             },
@@ -336,7 +336,7 @@ fun BrowserScreen(
                         } else {
                         val isFav = isCurrentFolderFavorite(state.currentPath)
                         AiryTopActionPill {
-                            IconButton(
+                            QingzhouIconButton(
                                 onClick = { onToggleFavoriteFolder(state.currentPath) },
                                 modifier = Modifier.size(36.dp),
                             ) {
@@ -351,14 +351,14 @@ fun BrowserScreen(
                                     modifier = Modifier.size(20.dp),
                                 )
                             }
-                            IconButton(
+                            QingzhouIconButton(
                                 onClick = { controller.setSearchActive(true) },
                                 modifier = Modifier.size(36.dp),
                             ) {
                                 Icon(Icons.Rounded.Search, contentDescription = "搜索", modifier = Modifier.size(20.dp))
                             }
                             Box {
-                                IconButton(
+                                QingzhouIconButton(
                                     onClick = { sortMenuExpanded = true },
                                     modifier = Modifier.size(36.dp),
                                 ) {
@@ -395,7 +395,7 @@ fun BrowserScreen(
                                     )
                                 }
                             }
-                            IconButton(
+                            QingzhouIconButton(
                                 onClick = { controller.toggleViewMode() },
                                 modifier = Modifier.size(36.dp),
                             ) {
@@ -409,7 +409,7 @@ fun BrowserScreen(
                                     modifier = Modifier.size(19.dp),
                                 )
                             }
-                            IconButton(
+                            QingzhouIconButton(
                                 onClick = onOpenTransfers,
                                 modifier = Modifier.size(36.dp),
                             ) {

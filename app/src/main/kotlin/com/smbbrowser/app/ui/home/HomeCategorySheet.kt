@@ -45,7 +45,7 @@ import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.smbbrowser.app.ui.common.QingzhouIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -431,7 +431,7 @@ fun CategoryMediaSheet(
                             )
                         }
                         if (searchQuery.isNotEmpty()) {
-                            IconButton(
+                            QingzhouIconButton(
                                 onClick = { searchQuery = "" },
                                 modifier = Modifier.size(26.dp),
                             ) {

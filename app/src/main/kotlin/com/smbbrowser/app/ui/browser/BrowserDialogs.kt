@@ -18,14 +18,11 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.DriveFileRenameOutline
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,9 +38,9 @@ import com.smbbrowser.app.ui.common.FileCategoryBadge
 import com.smbbrowser.app.ui.common.QingzhouDialog
 import com.smbbrowser.app.ui.common.QingzhouGhostButton
 import com.smbbrowser.app.ui.common.QingzhouPrimaryButton
+import com.smbbrowser.app.ui.common.QingzhouSheetDialog
 import com.smbbrowser.app.ui.common.QingzhouTextField
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FileActionSheet(
     item: SmbFileItem,
@@ -55,13 +52,8 @@ internal fun FileActionSheet(
     onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
+    QingzhouSheetDialog(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
             modifier = Modifier

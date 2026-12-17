@@ -21,14 +21,10 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,13 +38,15 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.smbbrowser.app.data.model.SmbServer
+import com.smbbrowser.app.ui.common.QingzhouIconButton
 import com.smbbrowser.app.ui.common.QingzhouPrimaryButton
+import com.smbbrowser.app.ui.common.QingzhouSheetDialog
 import com.smbbrowser.app.ui.common.QingzhouSwitch
 import com.smbbrowser.app.ui.common.QingzhouTextField
 import com.smbbrowser.app.ui.common.QingzhouTonalButton
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Suppress("CyclomaticComplexMethod")
 @Composable
 fun ServerEditorSheet(
     initialServer: SmbServer?,
@@ -56,7 +54,6 @@ fun ServerEditorSheet(
     onTestConnection: suspend (SmbServer) -> Result<String>,
     onSave: (SmbServer) -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
 
     var name by remember(initialServer) { mutableStateOf(initialServer?.name ?: "") }
@@ -107,11 +104,8 @@ fun ServerEditorSheet(
         )
     }
 
-    ModalBottomSheet(
+    QingzhouSheetDialog(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
             modifier = Modifier
@@ -199,7 +193,7 @@ fun ServerEditorSheet(
                         label = "密码",
                         visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                         trailingIcon = {
-                            IconButton(onClick = { showPassword = !showPassword }) {
+                            QingzhouIconButton(onClick = { showPassword = !showPassword }) {
                                 Icon(
                                     imageVector = if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                                     contentDescription = if (showPassword) "隐藏密码" else "显示密码",

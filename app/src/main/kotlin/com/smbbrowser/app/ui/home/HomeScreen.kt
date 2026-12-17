@@ -45,7 +45,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.smbbrowser.app.ui.common.QingzhouIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -356,7 +356,7 @@ fun HomeScreen(
                         if (!useExternalTopActionPill && !(!searchExpandedByDefault && inlineSearchActive)) {
                             AiryTopActionPill {
                                 if (!searchExpandedByDefault) {
-                                    IconButton(
+                                    QingzhouIconButton(
                                         onClick = { setInlineSearchActive(true) },
                                         modifier = Modifier.size(38.dp),
                                     ) {
@@ -367,7 +367,7 @@ fun HomeScreen(
                                         )
                                     }
                                 }
-                                IconButton(
+                                QingzhouIconButton(
                                     onClick = onOpenTransfers,
                                     modifier = Modifier.size(38.dp),
                                 ) {
@@ -1137,7 +1137,7 @@ private fun HomeExpandedSearchBar(
                 )
             }
             if (query.isNotEmpty()) {
-                IconButton(onClick = onClear, modifier = Modifier.size(28.dp)) {
+                QingzhouIconButton(onClick = onClear, modifier = Modifier.size(28.dp)) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = "清空搜索",

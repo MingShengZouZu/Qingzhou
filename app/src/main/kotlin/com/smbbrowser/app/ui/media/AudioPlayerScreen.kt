@@ -54,13 +54,9 @@ import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -68,7 +64,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -109,7 +104,10 @@ import com.smbbrowser.app.data.media.LyricLine
 import com.smbbrowser.app.data.media.ThumbnailLoader
 import com.smbbrowser.app.data.model.SmbFileItem
 import com.smbbrowser.app.ui.common.QingzhouIconButton
+import com.smbbrowser.app.ui.common.QingzhouIconButton
+import com.smbbrowser.app.ui.common.QingzhouSheetDialog
 import com.smbbrowser.app.ui.common.QingzhouSlider
+import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
 import com.smbbrowser.app.data.model.SmbServer
 import com.smbbrowser.app.data.smb.SmbClientManager
 import com.smbbrowser.app.data.smb.SmbPathUtils
@@ -281,7 +279,7 @@ fun AudioPlayerScreen(
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = onClose) {
+                    QingzhouIconButton(onClick = onClose) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = "后台播放",
@@ -293,7 +291,7 @@ fun AudioPlayerScreen(
                 actions = {
                     if (resolvedLyricsCandidates.isNotEmpty()) {
                         Box {
-                            IconButton(onClick = { lyricsMenuExpanded = true }) {
+                            QingzhouIconButton(onClick = { lyricsMenuExpanded = true }) {
                                 Icon(
                                     imageVector = Icons.Rounded.Lyrics,
                                     contentDescription = "选择歌词",
@@ -331,7 +329,7 @@ fun AudioPlayerScreen(
                         }
                     }
 
-                    IconButton(onClick = { showAudioInfoSheet = true }) {
+                    QingzhouIconButton(onClick = { showAudioInfoSheet = true }) {
                         Icon(
                             imageVector = Icons.Rounded.Info,
                             contentDescription = "音频信息",
@@ -339,7 +337,7 @@ fun AudioPlayerScreen(
                         )
                     }
 
-                    IconButton(onClick = { onOpenExternal(activeItem) }) {
+                    QingzhouIconButton(onClick = { onOpenExternal(activeItem) }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
                             contentDescription = "用其他应用打开",
@@ -347,7 +345,7 @@ fun AudioPlayerScreen(
                         )
                     }
 
-                    IconButton(onClick = { onDownload(activeItem) }) {
+                    QingzhouIconButton(onClick = { onDownload(activeItem) }) {
                         Icon(
                             imageVector = Icons.Rounded.Download,
                             contentDescription = "下载音频",
@@ -579,7 +577,7 @@ fun AudioPlayerScreen(
                         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = 520f),
                         label = "audio_prev_scale",
                     )
-                    IconButton(
+                    QingzhouIconButton(
                         onClick = { AudioPlaybackManager.playPrevious() },
                         interactionSource = prevSource,
                         modifier = Modifier
@@ -604,24 +602,35 @@ fun AudioPlayerScreen(
                         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = 480f),
                         label = "audio_play_scale",
                     )
-                    FilledIconButton(
-                        onClick = { AudioPlaybackManager.togglePlayPause() },
-                        interactionSource = playSource,
-                        shape = CircleShape,
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                        ),
+                    val g = LocalQingzhouGlass.current
+                    Box(
                         modifier = Modifier
                             .size(64.dp)
                             .graphicsLayer {
                                 scaleX = playScale
                                 scaleY = playScale
-                            },
+                            }
+                            .clip(CircleShape)
+                            .background(
+                                Brush.verticalGradient(listOf(g.primaryBtnTop, g.primaryBtnBottom)),
+                                CircleShape,
+                            )
+                            .border(
+                                width = if (g.isDark) 1.dp else 0.7.dp,
+                                color = g.primaryBtnBorder,
+                                shape = CircleShape,
+                            )
+                            .clickable(
+                                interactionSource = playSource,
+                                indication = null,
+                                onClick = { AudioPlaybackManager.togglePlayPause() },
+                            ),
+                        contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             imageVector = if (playback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                             contentDescription = if (playback.isPlaying) "暂停" else "播放",
+                            tint = g.primaryBtnContent,
                             modifier = Modifier.size(34.dp),
                         )
                     }
@@ -633,7 +642,7 @@ fun AudioPlayerScreen(
                         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = 520f),
                         label = "audio_next_scale",
                     )
-                    IconButton(
+                    QingzhouIconButton(
                         onClick = { AudioPlaybackManager.playNext(autoTriggered = false) },
                         interactionSource = nextSource,
                         modifier = Modifier
@@ -653,7 +662,7 @@ fun AudioPlayerScreen(
                 }
 
                 // Right: Playlist drawer trigger
-                IconButton(
+                QingzhouIconButton(
                     onClick = { showPlaylistSheet = true },
                     modifier = Modifier.size(44.dp),
                 ) {
@@ -670,7 +679,6 @@ fun AudioPlayerScreen(
     }
 
     if (showPlaylistSheet) {
-        val playlistSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         val currentIdx = remember(activePlaylist, activeItem.path) {
             activePlaylist.indexOfFirst { it.path == activeItem.path }.coerceAtLeast(0)
         }
@@ -690,10 +698,8 @@ fun AudioPlayerScreen(
                     Velocity(0f, available.y)
             }
         }
-        ModalBottomSheet(
+        QingzhouSheetDialog(
             onDismissRequest = { showPlaylistSheet = false },
-            sheetState = playlistSheetState,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
             Column(
                 modifier = Modifier
@@ -802,9 +808,8 @@ fun AudioPlayerScreen(
         }
     }
     if (showAudioInfoSheet) {
-        ModalBottomSheet(
+        QingzhouSheetDialog(
             onDismissRequest = { showAudioInfoSheet = false },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
             val info = audioInfo
             Column(
@@ -953,7 +958,7 @@ fun MiniAudioPlayerBar(
                     ),
             )
             Spacer(Modifier.width(2.dp))
-            IconButton(
+            QingzhouIconButton(
                 onClick = onTogglePlayPause,
                 modifier = Modifier.size(32.dp),
             ) {
@@ -964,7 +969,7 @@ fun MiniAudioPlayerBar(
                     modifier = Modifier.size(20.dp),
                 )
             }
-            IconButton(
+            QingzhouIconButton(
                 onClick = onStop,
                 modifier = Modifier.size(28.dp),
             ) {

@@ -34,7 +34,7 @@ import androidx.compose.material.icons.rounded.Brightness6
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material3.CircularProgressIndicator
+import com.smbbrowser.app.ui.common.QingzhouSpinner
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -503,12 +503,12 @@ fun VideoPlayerScreen(
 
         // Buffering spinner
         if (isBuffering) {
-            CircularProgressIndicator(
-                color = Color.White,
+            QingzhouSpinner(
+                size = 40.dp,
                 strokeWidth = 3.dp,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(40.dp),
+                color = Color.White,
+                trackColor = Color.White.copy(alpha = 0.22f),
+                modifier = Modifier.align(Alignment.Center),
             )
         }
 

@@ -24,7 +24,7 @@ import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.smbbrowser.app.ui.common.QingzhouIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -222,7 +222,7 @@ internal fun FileListRow(
                 )
             }
 
-        IconButton(onClick = onMoreClick) {
+        QingzhouIconButton(onClick = onMoreClick) {
             Icon(
                 imageVector = Icons.Rounded.MoreVert,
                 contentDescription = "更多操作",

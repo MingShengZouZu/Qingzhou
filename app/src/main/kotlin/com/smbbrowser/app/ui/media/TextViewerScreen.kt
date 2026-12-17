@@ -34,11 +34,11 @@ import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.TextDecrease
 import androidx.compose.material.icons.rounded.TextIncrease
 import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material3.CircularProgressIndicator
+import com.smbbrowser.app.ui.common.QingzhouSpinner
 import com.smbbrowser.app.ui.common.QingzhouPrimaryButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.smbbrowser.app.ui.common.QingzhouIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -185,7 +185,7 @@ fun TextViewerScreen(
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = handleExit) {
+                    QingzhouIconButton(onClick = handleExit) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "关闭")
                     }
                 },
@@ -218,14 +218,14 @@ fun TextViewerScreen(
                 actions = {
                     if (originalContent != null) {
                         if (isEditing && hasUnsavedChanges) {
-                            IconButton(
+                            QingzhouIconButton(
                                 onClick = saveChanges,
                                 enabled = !isSaving,
                             ) {
                                 if (isSaving) {
-                                    CircularProgressIndicator(
+                                    QingzhouSpinner(
+                                        size = 18.dp,
                                         strokeWidth = 2.dp,
-                                        modifier = Modifier.size(18.dp),
                                     )
                                 } else {
                                     Icon(
@@ -236,7 +236,7 @@ fun TextViewerScreen(
                                 }
                             }
                         }
-                        IconButton(onClick = { isEditing = !isEditing }) {
+                        QingzhouIconButton(onClick = { isEditing = !isEditing }) {
                             Icon(
                                 imageVector = if (isEditing) Icons.Rounded.Visibility else Icons.Rounded.Edit,
                                 contentDescription = if (isEditing) "切换到阅读模式" else "编辑文本",
@@ -250,7 +250,7 @@ fun TextViewerScreen(
                     }
 
                     Box {
-                        IconButton(onClick = { moreMenuExpanded = true }) {
+                        QingzhouIconButton(onClick = { moreMenuExpanded = true }) {
                             Icon(Icons.Rounded.MoreVert, contentDescription = "更多选项")
                         }
                         QingzhouDropdownMenu(
@@ -351,7 +351,7 @@ fun TextViewerScreen(
                         modifier = Modifier.align(Alignment.Center),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        CircularProgressIndicator()
+                        QingzhouSpinner(size = 34.dp, strokeWidth = 3.dp)
                         Spacer(Modifier.height(12.dp))
                         Text(
                             text = "正在加载文本内容...",

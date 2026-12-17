@@ -6,6 +6,7 @@ import android.content.ContextWrapper
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,10 +36,7 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material.icons.rounded.SubtitlesOff
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,6 +57,7 @@ import com.smbbrowser.app.ui.common.QingzhouDropdownItem
 import com.smbbrowser.app.ui.common.QingzhouDropdownMenu
 import com.smbbrowser.app.ui.common.QingzhouIconButton
 import com.smbbrowser.app.ui.common.QingzhouSlider
+import com.smbbrowser.app.ui.theme.DarkMoonlitGlass
 import java.util.Locale
 
 internal data class VideoTechStats(
@@ -135,7 +134,7 @@ internal fun VideoControlsOverlay(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = onBackClick) {
+                    QingzhouIconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = "关闭播放器",
@@ -163,7 +162,7 @@ internal fun VideoControlsOverlay(
 
                     if (subtitleCandidates.isNotEmpty()) {
                         Box {
-                            IconButton(
+                            QingzhouIconButton(
                                 onClick = {
                                     onSubtitleMenuExpandedChange(true)
                                     onUserInteract()
@@ -284,7 +283,7 @@ internal fun VideoControlsOverlay(
                         }
                     }
 
-                    IconButton(
+                    QingzhouIconButton(
                         onClick = {
                             onOpenTechStats()
                             onUserInteract()
@@ -297,7 +296,7 @@ internal fun VideoControlsOverlay(
                         )
                     }
 
-                    IconButton(
+                    QingzhouIconButton(
                         onClick = {
                             onOpenExternal()
                             onUserInteract()
@@ -310,7 +309,7 @@ internal fun VideoControlsOverlay(
                         )
                     }
 
-                    IconButton(onClick = onDownload) {
+                    QingzhouIconButton(onClick = onDownload) {
                         Icon(
                             imageVector = Icons.Rounded.Download,
                             contentDescription = "下载视频",
@@ -367,23 +366,24 @@ internal fun VideoControlsOverlay(
                     }
                 }
 
-                FilledIconButton(
+                Surface(
                     onClick = {
                         onTogglePlayPause()
                         onUserInteract()
                     },
                     shape = CircleShape,
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.92f),
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
+                    color = DarkMoonlitGlass.primaryBtnTop.copy(alpha = 0.45f),
+                    border = BorderStroke(1.dp, DarkMoonlitGlass.primaryBtnBorder),
                     modifier = Modifier.size(62.dp),
                 ) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = if (isPlaying) "暂停" else "播放",
-                        modifier = Modifier.size(34.dp),
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            contentDescription = if (isPlaying) "暂停" else "播放",
+                            tint = Color.White,
+                            modifier = Modifier.size(34.dp),
+                        )
+                    }
                 }
 
                 Surface(
@@ -534,7 +534,7 @@ internal fun VideoTechStatsOverlay(
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = Color.White,
                     )
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
+                    QingzhouIconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "关闭参数面板",

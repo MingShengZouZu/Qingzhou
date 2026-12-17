@@ -25,13 +25,10 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -46,9 +43,9 @@ import com.smbbrowser.app.data.model.TransferTask
 import com.smbbrowser.app.ui.common.QingzhouGhostButton
 import com.smbbrowser.app.ui.common.QingzhouIconButton
 import com.smbbrowser.app.ui.common.QingzhouProgressBar
+import com.smbbrowser.app.ui.common.QingzhouSheetDialog
 import com.smbbrowser.app.data.smb.SmbPathUtils
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TransfersSheet(
     tasks: List<TransferTask>,
@@ -56,16 +53,12 @@ fun TransfersSheet(
     onClearFinished: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val visibleTasks = remember(tasks) { tasks.filter { !it.isTransientPreview || it.isActive } }
     val activeTasks = remember(visibleTasks) { visibleTasks.filter { it.isActive } }
     val historyTasks = remember(visibleTasks) { visibleTasks.filter { !it.isActive } }
 
-    ModalBottomSheet(
+    QingzhouSheetDialog(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
             modifier = Modifier

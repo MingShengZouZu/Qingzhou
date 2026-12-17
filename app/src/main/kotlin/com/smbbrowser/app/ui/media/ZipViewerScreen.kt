@@ -40,10 +40,10 @@ import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Unarchive
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.CircularProgressIndicator
+import com.smbbrowser.app.ui.common.QingzhouSpinner
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.smbbrowser.app.ui.common.QingzhouIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -211,7 +211,7 @@ fun ZipViewerScreen(
                 },
                 actions = {
                     AiryTopActionPill {
-                        IconButton(
+                        QingzhouIconButton(
                             enabled = !isLoading && errorMessage == null && totalFilesCount > 0 && !isExtractingAll,
                             onClick = {
                                 extractJob?.cancel()
@@ -267,7 +267,7 @@ fun ZipViewerScreen(
                             )
                         }
                         Box {
-                            IconButton(
+                            QingzhouIconButton(
                                 onClick = { moreMenuExpanded = true },
                                 modifier = Modifier.size(36.dp),
                             ) {
@@ -820,8 +820,8 @@ private fun ZipNodeRow(
                     modifier = Modifier.size(20.dp),
                 )
             } else if (isExtracting) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
+                QingzhouSpinner(
+                    size = 20.dp,
                     strokeWidth = 2.dp,
                 )
             } else if (node.entry?.isEncrypted == true) {

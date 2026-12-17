@@ -33,13 +33,9 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.BrokenImage
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,6 +63,9 @@ import com.smbbrowser.app.data.model.SmbFileItem
 import com.smbbrowser.app.data.model.SmbServer
 import com.smbbrowser.app.data.smb.SmbClientManager
 import com.smbbrowser.app.data.smb.SmbPathUtils
+import com.smbbrowser.app.ui.common.QingzhouIconButton
+import com.smbbrowser.app.ui.common.QingzhouSheetDialog
+import com.smbbrowser.app.ui.common.QingzhouSpinner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
@@ -81,7 +80,6 @@ private data class ImageDetailInfo(
     val shootingParams: String? = null,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ImageGalleryScreen(
     server: SmbServer,
@@ -145,7 +143,7 @@ fun ImageGalleryScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = onClose) {
+                    QingzhouIconButton(onClick = onClose, size = 42.dp) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = "关闭",
@@ -169,21 +167,21 @@ fun ImageGalleryScreen(
                         }
                     }
                     if (currentImage != null) {
-                        IconButton(onClick = { showInfoSheet = true }) {
+                        QingzhouIconButton(onClick = { showInfoSheet = true }, size = 42.dp) {
                             Icon(
                                 imageVector = Icons.Rounded.Info,
                                 contentDescription = "图片详细信息",
                                 tint = Color.White,
                             )
                         }
-                        IconButton(onClick = { onOpenExternal(currentImage) }) {
+                        QingzhouIconButton(onClick = { onOpenExternal(currentImage) }, size = 42.dp) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
                                 contentDescription = "用其他应用打开",
                                 tint = Color.White,
                             )
                         }
-                        IconButton(onClick = { onDownload(currentImage) }) {
+                        QingzhouIconButton(onClick = { onDownload(currentImage) }, size = 42.dp) {
                             Icon(
                                 imageVector = Icons.Rounded.Download,
                                 contentDescription = "下载图片",
@@ -198,9 +196,8 @@ fun ImageGalleryScreen(
 
     if (showInfoSheet && currentImage != null) {
         val detail = detailCache[currentImage.path]
-        ModalBottomSheet(
+        QingzhouSheetDialog(
             onDismissRequest = { showInfoSheet = false },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
             Column(
                 modifier = Modifier
@@ -361,7 +358,12 @@ private fun GalleryPage(
                 }
             }
             else -> {
-                CircularProgressIndicator(color = Color.White)
+                QingzhouSpinner(
+                    size = 34.dp,
+                    strokeWidth = 3.dp,
+                    color = Color.White,
+                    trackColor = Color.White.copy(alpha = 0.22f),
+                )
             }
         }
     }

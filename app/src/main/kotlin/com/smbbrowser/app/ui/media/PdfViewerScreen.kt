@@ -35,10 +35,10 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.Card
 import com.smbbrowser.app.ui.common.QingzhouPrimaryButton
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import com.smbbrowser.app.ui.common.QingzhouSpinner
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.smbbrowser.app.ui.common.QingzhouIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -155,7 +155,7 @@ fun PdfViewerScreen(
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = onClose) {
+                    QingzhouIconButton(onClick = onClose) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "关闭")
                     }
                 },
@@ -181,10 +181,10 @@ fun PdfViewerScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = onOpenExternal) {
+                    QingzhouIconButton(onClick = onOpenExternal) {
                         Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = "用其他应用打开")
                     }
-                    IconButton(onClick = onDownload) {
+                    QingzhouIconButton(onClick = onDownload) {
                         Icon(Icons.Rounded.Download, contentDescription = "下载 PDF")
                     }
                 },
@@ -249,7 +249,7 @@ fun PdfViewerScreen(
                         modifier = Modifier.align(Alignment.Center),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        CircularProgressIndicator()
+                        QingzhouSpinner(size = 34.dp, strokeWidth = 3.dp)
                         Spacer(Modifier.height(12.dp))
                         Text(
                             text = "正在加载 PDF 文档...",
@@ -383,7 +383,7 @@ private fun PdfPageCard(
                     .background(MaterialTheme.colorScheme.surfaceContainerLowest),
                 contentAlignment = Alignment.Center,
             ) {
-                CircularProgressIndicator()
+                QingzhouSpinner(size = 34.dp, strokeWidth = 3.dp)
             }
         }
     }

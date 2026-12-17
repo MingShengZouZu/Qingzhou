@@ -339,10 +339,11 @@ fun QingzhouIconButton(
     enabled: Boolean = true,
     size: Dp = 38.dp,
     containerColor: Color = Color.Transparent,
-    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    contentColor: Color = LocalContentColor.current,
+    interactionSource: MutableInteractionSource? = null,
     content: @Composable () -> Unit,
 ) {
-    val interaction = remember { MutableInteractionSource() }
+    val interaction = interactionSource ?: remember { MutableInteractionSource() }
     val resolvedColor = if (enabled) contentColor else contentColor.copy(alpha = 0.36f)
     Box(
         modifier = modifier
