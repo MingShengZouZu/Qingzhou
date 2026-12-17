@@ -1,11 +1,8 @@
 package com.smbbrowser.app.ui.home
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -44,18 +41,18 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.smbbrowser.app.HomeTab
 import com.smbbrowser.app.ui.common.LocalReduceMotion
 import com.smbbrowser.app.ui.common.QingzhouIcons
 import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
-import kotlin.math.roundToInt
+import kotlin.math.abs
 
 /**
  * Fluid floating Dock bar with continuous spring-gliding indicator, long-press
@@ -91,17 +88,24 @@ fun QingzhouFloatingDock(
     var isScrubbing by remember { mutableStateOf(false) }
     var scrubOffsetPx by remember { mutableFloatStateOf(slotStridePx * activeIndex) }
 
-    val indicatorOffsetPx by animateFloatAsState(
-        targetValue = if (isScrubbing) scrubOffsetPx else slotStridePx * activeIndex,
+    // Single unified physics driver synced with root tab glide (eliminates multi-layer staggered arrival)
+    val maxSlotIndex = (HomeTab.entries.size - 1).toFloat().coerceAtLeast(1f)
+    val targetSlot = if (isScrubbing && slotStridePx > 0f) {
+        (scrubOffsetPx / slotStridePx).coerceIn(0f, maxSlotIndex)
+    } else {
+        activeIndex.toFloat()
+    }
+    val indicatorSlot by animateFloatAsState(
+        targetValue = targetSlot,
         animationSpec = if (reduceMotion || isScrubbing) snap() else spring(
-            dampingRatio = 0.74f,
-            stiffness = 400f,
+            dampingRatio = 0.88f,
+            stiffness = 460f,
         ),
-        label = "dock_sliding_pill_x",
+        label = "dock_sliding_pill_slot",
     )
     val pillScrubScale by animateFloatAsState(
         targetValue = if (!reduceMotion && isScrubbing) 1.07f else 1f,
-        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.72f, stiffness = 420f),
+        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.84f, stiffness = 480f),
         label = "dock_pill_scrub_scale",
     )
 
@@ -190,10 +194,10 @@ fun QingzhouFloatingDock(
                 }
                 Box(
                     modifier = Modifier
-                        .offset { IntOffset(indicatorOffsetPx.roundToInt(), 0) }
                         .width(slotWidth)
                         .height(pillHeight)
                         .graphicsLayer {
+                            translationX = indicatorSlot * slotStridePx
                             scaleX = pillScrubScale
                             scaleY = pillScrubScale
                         }
@@ -250,42 +254,32 @@ fun QingzhouFloatingDock(
                     horizontalArrangement = Arrangement.spacedBy(slotGap),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    HomeTab.entries.forEach { tab ->
-                        val selected = tab == activeTab
+                    val liftMaxPx = with(density) { (-1.3).dp.toPx() }
+                    HomeTab.entries.forEachIndexed { tabIndex, tab ->
                         val interactionSource = remember { MutableInteractionSource() }
                         val pressed by interactionSource.collectIsPressedAsState()
 
-                        val contentColor by animateColorAsState(
-                            targetValue = if (selected) g.dockActiveContent else g.dockInactiveContent,
-                            animationSpec = spring(stiffness = 400f),
-                            label = "dock_fg_${tab.name}",
-                        )
-                        val scale by animateFloatAsState(
-                            targetValue = when {
-                                reduceMotion -> 1f
-                                pressed -> 0.90f
-                                selected -> 1.04f
-                                else -> 1f
-                            },
+                        // Drive foreground color, icon fill, scale, and lift directly from the
+                        // sliding pill's live position so every element arrives as one coherent layer.
+                        val proximity = (1f - abs(indicatorSlot - tabIndex)).coerceIn(0f, 1f)
+                        val isVisuallyActive = proximity >= 0.55f
+                        val contentColor = lerp(g.dockInactiveContent, g.dockActiveContent, proximity)
+                        val pressScale by animateFloatAsState(
+                            targetValue = if (!reduceMotion && pressed) 0.92f else 1f,
                             animationSpec = if (reduceMotion) snap() else spring(
-                                dampingRatio = 0.68f,
-                                stiffness = 460f,
+                                dampingRatio = 0.85f,
+                                stiffness = 700f,
                             ),
-                            label = "dock_scale_${tab.name}",
+                            label = "dock_press_${tab.name}",
                         )
-                        val liftY by animateDpAsState(
-                            targetValue = if (!reduceMotion && selected) (-1.5).dp else 0.dp,
-                            animationSpec = if (reduceMotion) snap() else spring(
-                                dampingRatio = 0.72f,
-                                stiffness = 420f,
-                            ),
-                            label = "dock_lift_${tab.name}",
-                        )
+                        val activeScale = if (reduceMotion) 1f else 1f + 0.04f * proximity
+                        val combinedScale = activeScale * pressScale
+                        val liftPx = if (reduceMotion) 0f else liftMaxPx * proximity
 
                         val icon = when (tab) {
-                            HomeTab.HOME -> if (selected) QingzhouIcons.HomeActive else QingzhouIcons.Home
-                            HomeTab.DEVICES -> if (selected) QingzhouIcons.ServerActive else QingzhouIcons.Server
-                            HomeTab.SETTINGS -> if (selected) QingzhouIcons.SettingsActive else QingzhouIcons.Settings
+                            HomeTab.HOME -> if (isVisuallyActive) QingzhouIcons.HomeActive else QingzhouIcons.Home
+                            HomeTab.DEVICES -> if (isVisuallyActive) QingzhouIcons.ServerActive else QingzhouIcons.Server
+                            HomeTab.SETTINGS -> if (isVisuallyActive) QingzhouIcons.SettingsActive else QingzhouIcons.Settings
                         }
 
                         Box(
@@ -295,7 +289,7 @@ fun QingzhouFloatingDock(
                                 .clip(CircleShape)
                                 .clickable(
                                     interactionSource = interactionSource,
-                                    indication = LocalIndication.current,
+                                    indication = null,
                                 ) { onSelectTab(tab) },
                             contentAlignment = Alignment.Center,
                         ) {
@@ -303,9 +297,9 @@ fun QingzhouFloatingDock(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center,
                                 modifier = Modifier.graphicsLayer {
-                                    scaleX = scale
-                                    scaleY = scale
-                                    translationY = liftY.toPx()
+                                    scaleX = combinedScale
+                                    scaleY = combinedScale
+                                    translationY = liftPx
                                 },
                             ) {
                                 Box {
@@ -330,7 +324,7 @@ fun QingzhouFloatingDock(
                                 Text(
                                     text = tab.label,
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                        fontWeight = if (isVisuallyActive) FontWeight.SemiBold else FontWeight.Medium,
                                     ),
                                     color = contentColor,
                                 )

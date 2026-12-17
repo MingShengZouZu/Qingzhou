@@ -169,7 +169,9 @@ fun BrowserScreen(
             else -> state.server.name
         }
     }
-    val showLargeBrowserTitle = state.hasLoadedOnce && state.errorMessage == null && state.visibleItems.isNotEmpty()
+    // Keep the large title anchored from Frame 0 across loading/empty/list/grid states
+    // so navigating from Shares -> Browser never flashes the TopAppBar title and jumps down.
+    val showLargeBrowserTitle = state.errorMessage == null
     val isScrolled by remember(state.viewMode) {
         derivedStateOf {
             if (state.viewMode == BrowserViewMode.LIST) {
@@ -557,11 +559,6 @@ fun BrowserScreen(
             ) {
                 val errMsg = state.errorMessage
                 when {
-                    state.isLoading -> {
-                        Box(modifier = Modifier.padding(top = topContentPadding)) {
-                            ShimmerListSkeleton(itemCount = 7)
-                        }
-                    }
                     errMsg != null -> {
                         Box(modifier = Modifier.padding(top = topContentPadding)) {
                             BrowserErrorView(
@@ -570,33 +567,61 @@ fun BrowserScreen(
                             )
                         }
                     }
-                    !state.hasLoadedOnce -> {
-                        // Keep slide canvas clean until initial directory items arrive (or slow-network shimmer triggers)
-                        Box(modifier = Modifier.fillMaxSize())
-                    }
-                    state.visibleItems.isEmpty() -> {
+                    state.isLoading || !state.hasLoadedOnce -> {
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(top = topContentPadding),
+                                .padding(top = topContentPadding - 4.dp),
                         ) {
                             CollapsingLargeTitleHeader(
                                 title = currentFolderTitle,
                                 collapseProgressProvider = { 0f },
                                 modifier = Modifier.padding(horizontal = 18.dp),
                             )
-                            BreadcrumbBar(
-                                serverName = state.server.name,
-                                currentPath = state.currentPath,
-                                shareName = state.server.shareName,
-                                onGoHome = onGoHome,
-                                onGoDeviceRoot = onExitServer,
-                                onNavigate = {
-                                    listState.requestScrollToItem(0)
-                                    gridState.requestScrollToItem(0)
-                                    controller.navigateTo(it)
-                                },
+                            Box(modifier = Modifier.padding(horizontal = 14.dp)) {
+                                BreadcrumbBar(
+                                    serverName = state.server.name,
+                                    currentPath = state.currentPath,
+                                    shareName = state.server.shareName,
+                                    onGoHome = onGoHome,
+                                    onGoDeviceRoot = onExitServer,
+                                    onNavigate = {
+                                        listState.requestScrollToItem(0)
+                                        gridState.requestScrollToItem(0)
+                                        controller.navigateTo(it)
+                                    },
+                                )
+                            }
+                            if (state.isLoading) {
+                                ShimmerListSkeleton(itemCount = 7)
+                            }
+                        }
+                    }
+                    state.visibleItems.isEmpty() -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(top = topContentPadding - 4.dp),
+                        ) {
+                            CollapsingLargeTitleHeader(
+                                title = currentFolderTitle,
+                                collapseProgressProvider = { 0f },
+                                modifier = Modifier.padding(horizontal = 18.dp),
                             )
+                            Box(modifier = Modifier.padding(horizontal = 14.dp)) {
+                                BreadcrumbBar(
+                                    serverName = state.server.name,
+                                    currentPath = state.currentPath,
+                                    shareName = state.server.shareName,
+                                    onGoHome = onGoHome,
+                                    onGoDeviceRoot = onExitServer,
+                                    onNavigate = {
+                                        listState.requestScrollToItem(0)
+                                        gridState.requestScrollToItem(0)
+                                        controller.navigateTo(it)
+                                    },
+                                )
+                            }
                             BrowserEmptyView(
                                 isFiltered = state.searchQuery.isNotBlank(),
                             )

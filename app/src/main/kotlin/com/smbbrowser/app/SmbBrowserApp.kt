@@ -572,7 +572,7 @@ fun SmbBrowserApp(
                             ServersScreen(
                                 servers = servers,
                                 activeTransferCount = activeTransferCount,
-                                showFabGuide = !appSettings.hasSeenHomeFabHint && !showOnboardingDialog,
+                                showFabGuide = !appSettings.hasSeenHomeFabHint && !showOnboardingDialog && servers.isNotEmpty(),
                                 onDismissFabGuide = { settingsRepository.setHomeFabHintSeen(true) },
                                 onOpenServer = { srv -> navViewModel.openServer(srv) },
                                 onAddServer = { navViewModel.openEditor(null) },
@@ -1306,32 +1306,30 @@ fun SmbBrowserApp(
         }
 
         if (showOnboardingDialog) {
+            val promptDeviceSetup = servers.isEmpty() && !nav.showOnboardingReplay
             OnboardingDialog(
+                promptDeviceSetup = promptDeviceSetup,
                 onFinish = {
                     settingsRepository.setOnboardingCompleted(true)
-                    navViewModel.finishOnboardingReplay()
+                    navViewModel.completeOnboarding(goToDevices = promptDeviceSetup, launchLanScan = false)
+                },
+                onStartLanScan = {
+                    settingsRepository.setOnboardingCompleted(true)
+                    navViewModel.completeOnboarding(goToDevices = true, launchLanScan = true)
                 },
             )
         } else if (updateState.showDialog) {
-            UpdateDialog(
-                state = updateState,
-                updateManager = appUpdateManager,
-            )
+            UpdateDialog(state = updateState, updateManager = appUpdateManager)
         }
 
         if (nav.showLanDiscoverySheet) {
             LanDiscoverySheet(
                 scanner = lanScanner,
-                onSelectHost = { discovered ->
-                    navViewModel.setLanDiscoveryVisible(false)
-                    navViewModel.openEditor(
-                        SmbServer(
-                            name = discovered.displayName,
-                            host = discovered.ip,
-                            port = discovered.port,
-                            shareName = "",
-                        ),
-                    )
+                existingServers = servers,
+                onTestConnection = { candidate -> smbClient.testConnection(candidate) },
+                onSaveAndConnect = { saved, openNow ->
+                    serverRepository.upsert(saved)
+                    navViewModel.finishLanQuickConnect(saved, openImmediately = openNow)
                 },
                 onDismiss = { navViewModel.setLanDiscoveryVisible(false) },
             )

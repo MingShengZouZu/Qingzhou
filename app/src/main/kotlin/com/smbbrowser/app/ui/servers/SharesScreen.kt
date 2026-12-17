@@ -128,7 +128,7 @@ fun SharesScreen(
     val collapseProvider = remember(listState, collapseRangePx) {
         { listState.largeTitleCollapseProgress(collapseRangePx) }
     }
-    val hasLargeTitle = !isLoading && errorMessage == null && shares.isNotEmpty()
+    val hasLargeTitle = errorMessage == null && (isLoading || shares.isNotEmpty())
     val isScrolled by remember {
         derivedStateOf {
             listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 8
@@ -195,7 +195,16 @@ fun SharesScreen(
             ) {
                 when {
                     isLoading -> {
-                        Box(modifier = Modifier.padding(top = topContentPadding)) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(top = topContentPadding - 4.dp),
+                        ) {
+                            CollapsingLargeTitleHeader(
+                                title = server.name,
+                                collapseProgressProvider = { 0f },
+                                modifier = Modifier.padding(horizontal = 18.dp),
+                            )
                             ShimmerListSkeleton(itemCount = 5)
                         }
                     }
