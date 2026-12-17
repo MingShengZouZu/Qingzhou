@@ -35,10 +35,12 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -60,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.smbbrowser.app.BuildConfig
 import com.smbbrowser.app.R
 import com.smbbrowser.app.ui.common.LocalReduceMotion
 import com.smbbrowser.app.ui.common.QingzhouGhostButton
@@ -176,11 +179,12 @@ fun OnboardingScreen(
 
     val cardShape = RoundedCornerShape(32.dp)
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .qingzhouGlassSurface(shape = cardShape, elevated = true, borderWidth = 0.9.dp),
-    ) {
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .qingzhouGlassSurface(shape = cardShape, elevated = true, borderWidth = 0.9.dp),
+        ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             // Subtle atmospheric porcelain glow that shifts with the active slide accent
             Box(
@@ -332,6 +336,7 @@ fun OnboardingScreen(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -393,6 +398,7 @@ private fun OnboardingSlidePage(
         Text(
             text = slide.title,
             style = if (isCover) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
@@ -484,7 +490,7 @@ private fun OnboardingActionBar(
 }
 
 /**
- * Slide 1 hero stage: Centered Qingzhou emblem with serene breathing porcelain halo + v2.0 mark.
+ * Slide 1 hero stage: Centered Qingzhou emblem with serene breathing porcelain halo + dynamic version mark.
  */
 @Composable
 private fun BrandCoverMiniStage(
@@ -562,7 +568,7 @@ private fun BrandCoverMiniStage(
                 border = BorderStroke(0.6.dp, accent.copy(alpha = 0.22f)),
             ) {
                 Text(
-                    text = "Qingzhou · v2.0",
+                    text = "Qingzhou · v${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.labelSmall,
                     color = accent,
                     fontWeight = FontWeight.SemiBold,
