@@ -13,6 +13,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -54,13 +55,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -69,6 +72,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
+import com.smbbrowser.app.ui.theme.qingzhouGlassSurface
 
 // =============================================================================
 // Qingzhou Unified Button Family (L1 Primary / L2 Tonal / L3 Ghost / L4 Danger)
@@ -86,24 +91,60 @@ fun QingzhouPrimaryButton(
     height: Dp = 44.dp,
     contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp),
 ) {
+    val g = LocalQingzhouGlass.current
     val interaction = remember { MutableInteractionSource() }
-    val bgColor = if (enabled) {
-        MaterialTheme.colorScheme.primary
+    val fillBrush = if (enabled) {
+        Brush.verticalGradient(listOf(g.primaryBtnTop, g.primaryBtnBottom))
     } else {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+        val disabledBg = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+        Brush.verticalGradient(listOf(disabledBg, disabledBg))
+    }
+    val borderColor = if (enabled) {
+        g.primaryBtnBorder
+    } else {
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
     }
     val contentColor = if (enabled) {
-        MaterialTheme.colorScheme.onPrimary
+        g.primaryBtnContent
     } else {
         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
     }
-    Surface(
-        shape = CircleShape,
-        color = bgColor,
+    Box(
         modifier = modifier
             .height(height)
             .qingzhouBouncePress(interaction, pressedScale = 0.96f)
             .clip(CircleShape)
+            .background(fillBrush, CircleShape)
+            .drawBehind {
+                if (enabled && g.isDark && g.primaryBtnGlow.alpha > 0f) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(g.primaryBtnGlow, Color.Transparent),
+                            center = Offset(size.width * 0.5f, size.height * 0.15f),
+                            radius = size.width * 0.72f,
+                        ),
+                        radius = size.width * 0.72f,
+                        center = Offset(size.width * 0.5f, size.height * 0.15f),
+                    )
+                }
+            }
+            .drawWithContent {
+                drawContent()
+                if (enabled) {
+                    val inset = size.width * 0.16f
+                    drawLine(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(Color.Transparent, g.topSheen.copy(alpha = if (g.isDark) 0.55f else 0.35f), Color.Transparent),
+                            startX = inset,
+                            endX = size.width - inset,
+                        ),
+                        start = Offset(inset, 0.8.dp.toPx()),
+                        end = Offset(size.width - inset, 0.8.dp.toPx()),
+                        strokeWidth = 0.9.dp.toPx(),
+                    )
+                }
+            }
+            .border(width = if (g.isDark) 1.dp else 0.7.dp, color = borderColor, shape = CircleShape)
             .clickable(
                 enabled = enabled,
                 interactionSource = interaction,
@@ -111,6 +152,7 @@ fun QingzhouPrimaryButton(
                 role = Role.Button,
                 onClick = onClick,
             ),
+        contentAlignment = Alignment.Center,
     ) {
         QingzhouButtonLabelRow(
             text = text,
@@ -133,28 +175,15 @@ fun QingzhouTonalButton(
     height: Dp = 44.dp,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp),
 ) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val g = LocalQingzhouGlass.current
     val interaction = remember { MutableInteractionSource() }
-    val primary = MaterialTheme.colorScheme.primary
-    val bgColor = if (enabled) {
-        primary.copy(alpha = if (isDark) 0.16f else 0.10f)
-    } else {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
-    }
-    val borderColor = if (enabled) {
-        primary.copy(alpha = if (isDark) 0.34f else 0.24f)
-    } else {
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-    }
-    val contentColor = if (enabled) {
-        primary
-    } else {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-    }
+    val bgColor = if (enabled) g.tonalBtnFill else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
+    val borderColor = if (enabled) g.tonalBtnBorder else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+    val contentColor = if (enabled) g.tonalBtnContent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
     Surface(
         shape = CircleShape,
         color = bgColor,
-        border = BorderStroke(0.6.dp, borderColor),
+        border = BorderStroke(0.75.dp, borderColor),
         modifier = modifier
             .height(height)
             .qingzhouBouncePress(interaction, pressedScale = 0.96f)
@@ -228,28 +257,15 @@ fun QingzhouDangerButton(
     height: Dp = 44.dp,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp),
 ) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val g = LocalQingzhouGlass.current
     val interaction = remember { MutableInteractionSource() }
-    val error = MaterialTheme.colorScheme.error
-    val bgColor = if (enabled) {
-        error.copy(alpha = if (isDark) 0.16f else 0.10f)
-    } else {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
-    }
-    val borderColor = if (enabled) {
-        error.copy(alpha = if (isDark) 0.36f else 0.26f)
-    } else {
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-    }
-    val contentColor = if (enabled) {
-        error
-    } else {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-    }
+    val bgColor = if (enabled) g.dangerBtnFill else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
+    val borderColor = if (enabled) g.dangerBtnBorder else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+    val contentColor = if (enabled) g.dangerBtnContent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
     Surface(
         shape = CircleShape,
         color = bgColor,
-        border = BorderStroke(0.6.dp, borderColor),
+        border = BorderStroke(0.8.dp, borderColor),
         modifier = modifier
             .height(height)
             .qingzhouBouncePress(interaction, pressedScale = 0.96f)
@@ -362,15 +378,15 @@ fun QingzhouMicroIconButton(
     size: Dp = 30.dp,
     content: @Composable () -> Unit,
 ) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val g = LocalQingzhouGlass.current
     val interaction = remember { MutableInteractionSource() }
     val bg = when {
-        active -> MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.18f else 0.11f)
-        else -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = if (isDark) 0.72f else 0.84f)
+        active -> MaterialTheme.colorScheme.primary.copy(alpha = if (g.isDark) 0.20f else 0.12f)
+        else -> g.pillTop
     }
     val borderColor = when {
-        active -> MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.34f else 0.24f)
-        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.45f else 0.55f)
+        active -> MaterialTheme.colorScheme.primary.copy(alpha = if (g.isDark) 0.46f else 0.28f)
+        else -> g.rimStart.copy(alpha = if (g.isDark) 0.34f else 0.72f)
     }
     val tint = when {
         !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
@@ -417,7 +433,8 @@ fun QingzhouDialog(
     actions: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val g = LocalQingzhouGlass.current
+    val isDark = g.isDark
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(
@@ -426,19 +443,14 @@ fun QingzhouDialog(
             dismissOnClickOutside = dismissOnClickOutside,
         ),
     ) {
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            border = BorderStroke(
-                width = 0.65.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.52f else 0.65f),
-            ),
-            shadowElevation = 2.dp,
+        val dialogShape = RoundedCornerShape(28.dp)
+        Box(
             modifier = modifier
                 .qingzhouDialogEnter()
                 .padding(horizontal = 24.dp)
                 .widthIn(max = 380.dp)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .qingzhouGlassSurface(shape = dialogShape, elevated = true, borderWidth = 0.9.dp),
         ) {
             Column(
                 modifier = Modifier
@@ -507,8 +519,15 @@ fun QingzhouProgressBar(
     modifier: Modifier = Modifier,
     height: Dp = 6.dp,
     color: Color = MaterialTheme.colorScheme.primary,
-    trackColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),
+    trackColor: Color = LocalQingzhouGlass.current.sliderTrackInactive,
 ) {
+    val g = LocalQingzhouGlass.current
+    val useCustom = color != MaterialTheme.colorScheme.primary
+    val beamBrush = if (useCustom) {
+        Brush.horizontalGradient(listOf(color, color))
+    } else {
+        Brush.horizontalGradient(listOf(g.sliderBeamStart, g.sliderBeamEnd))
+    }
     val reduceMotion = LocalReduceMotion.current
     Box(
         modifier = modifier
@@ -529,7 +548,7 @@ fun QingzhouProgressBar(
                     .fillMaxWidth(animated.coerceAtLeast(if (clamped > 0f) 0.02f else 0f))
                     .fillMaxHeight()
                     .clip(CircleShape)
-                    .background(color),
+                    .background(beamBrush),
             )
         } else {
             val infinite = rememberInfiniteTransition(label = "qz_progress_indet")
@@ -546,7 +565,7 @@ fun QingzhouProgressBar(
                 val segW = size.width * 0.36f
                 val startX = pos * size.width
                 drawRect(
-                    color = color,
+                    brush = beamBrush,
                     topLeft = Offset(startX, 0f),
                     size = Size(segW, size.height),
                 )
@@ -614,9 +633,11 @@ fun QingzhouSlider(
     modifier: Modifier = Modifier,
     onValueChangeFinished: (() -> Unit)? = null,
     activeColor: Color = MaterialTheme.colorScheme.primary,
-    inactiveColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
+    inactiveColor: Color = LocalQingzhouGlass.current.sliderTrackInactive,
     thumbColor: Color = MaterialTheme.colorScheme.primary,
 ) {
+    val g = LocalQingzhouGlass.current
+    val useCustomActive = activeColor != MaterialTheme.colorScheme.primary
     val reduceMotion = LocalReduceMotion.current
     val haptic = LocalHapticFeedback.current
     val clamped = value.coerceIn(0f, 1f)
@@ -627,12 +648,12 @@ fun QingzhouSlider(
     val currentOnFinished by rememberUpdatedState(onValueChangeFinished)
 
     val trackHeightDp by animateFloatAsState(
-        targetValue = if (isDragging) 6.5f else 4f,
+        targetValue = if (isDragging) 6f else 3.8f,
         animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.78f, stiffness = 440f),
         label = "qz_slider_track_h",
     )
     val thumbRadiusDp by animateFloatAsState(
-        targetValue = if (isDragging) 8.5f else 6f,
+        targetValue = if (isDragging) 8.5f else 6.2f,
         animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.72f, stiffness = 460f),
         label = "qz_slider_thumb_r",
     )
@@ -687,6 +708,11 @@ fun QingzhouSlider(
             val startX = pad
             val endX = (size.width - pad).coerceAtLeast(startX + 1f)
             val fillX = startX + (endX - startX) * clamped
+            val beamBrush = if (useCustomActive) {
+                Brush.horizontalGradient(listOf(activeColor, activeColor), startX, endX)
+            } else {
+                Brush.horizontalGradient(listOf(g.sliderBeamStart, g.sliderBeamEnd), startX, endX)
+            }
 
             // Inactive capsule track
             drawLine(
@@ -696,28 +722,54 @@ fun QingzhouSlider(
                 strokeWidth = trackH,
                 cap = StrokeCap.Round,
             )
+            // Dark mode subtle luminous beam bloom
+            if (g.isDark && fillX > startX + 1f) {
+                drawLine(
+                    brush = beamBrush,
+                    start = Offset(startX, cy),
+                    end = Offset(fillX, cy),
+                    strokeWidth = trackH * 2.4f,
+                    cap = StrokeCap.Round,
+                    alpha = 0.22f,
+                )
+            }
             // Active capsule track
             drawLine(
-                color = activeColor,
+                brush = beamBrush,
                 start = Offset(startX, cy),
                 end = Offset(fillX, cy),
                 strokeWidth = trackH,
                 cap = StrokeCap.Round,
             )
-            // Soft outer halo when scrubbing
-            if (isDragging) {
+            // Ambient orb glow (always softly lit in Dark mode; expands on scrub in both modes)
+            if (g.isDark || isDragging) {
                 drawCircle(
-                    color = thumbColor.copy(alpha = 0.22f),
-                    radius = thumbR * 1.65f,
+                    color = if (useCustomActive) thumbColor.copy(alpha = 0.26f) else g.sliderThumbGlow,
+                    radius = thumbR * (if (isDragging) 1.85f else 1.45f),
                     center = Offset(fillX, cy),
                 )
             }
-            // Crisp circular thumb
-            drawCircle(
-                color = thumbColor,
-                radius = thumbR,
-                center = Offset(fillX, cy),
-            )
+            // Asymmetric Day vs Night thumb:
+            // Light -> crisp white core with tactile ink-indigo ring; Dark -> luminous frost crystal orb
+            if (g.isDark) {
+                drawCircle(
+                    color = if (useCustomActive) thumbColor else g.sliderThumbCore,
+                    radius = thumbR,
+                    center = Offset(fillX, cy),
+                )
+            } else {
+                drawCircle(
+                    color = g.sliderThumbCore,
+                    radius = thumbR,
+                    center = Offset(fillX, cy),
+                )
+                drawCircle(
+                    color = if (useCustomActive) thumbColor else g.sliderThumbRing,
+                    radius = thumbR,
+                    center = Offset(fillX, cy),
+                    style = Stroke(width = 2.dp.toPx()),
+                )
+            }
         }
     }
 }

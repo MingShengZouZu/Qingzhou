@@ -12,6 +12,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -56,6 +58,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
 import kotlinx.coroutines.delay
 
 /** Material 3 Emphasized Decelerate easing for silky, progressive entrances. */
@@ -140,22 +143,31 @@ fun AiryCircleBackButton(
     contentDescription: String = "返回",
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+    val g = LocalQingzhouGlass.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val fillBrush = Brush.verticalGradient(listOf(g.pillTop, g.pillBottom))
+    val rimBrush = Brush.linearGradient(listOf(g.rimStart, g.rimMid, g.rimEnd))
+    Box(
         modifier = modifier
             .padding(start = 10.dp)
-            .size(38.dp),
+            .size(38.dp)
+            .qingzhouBouncePress(interactionSource, pressedScale = 0.90f)
+            .clip(CircleShape)
+            .background(fillBrush, CircleShape)
+            .border(width = 0.8.dp, brush = rimBrush, shape = CircleShape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = QingzhouShapeDiffusionIndication,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = contentDescription,
-                modifier = Modifier.size(20.dp),
-            )
-        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+            contentDescription = contentDescription,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 
@@ -164,11 +176,16 @@ fun AiryTopActionPill(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-        modifier = modifier.padding(end = 10.dp),
+    val g = LocalQingzhouGlass.current
+    val fillBrush = Brush.verticalGradient(listOf(g.pillTop, g.pillBottom))
+    val rimBrush = Brush.linearGradient(listOf(g.rimStart, g.rimMid, g.rimEnd))
+    // Dynamic Island liquid glass capsule — deliberately clean without inner icon dividers.
+    Box(
+        modifier = modifier
+            .padding(end = 10.dp)
+            .clip(CircleShape)
+            .background(fillBrush, CircleShape)
+            .border(width = 0.8.dp, brush = rimBrush, shape = CircleShape),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

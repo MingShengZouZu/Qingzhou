@@ -1,7 +1,7 @@
 package com.smbbrowser.app.ui.common
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -26,19 +24,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
 
 /**
- * Qingzhou 2.0 native-free bottom sheet surface.
+ * Qingzhou native-free liquid glass bottom sheet surface.
  *
- * Replaces Material 3 ModalBottomSheet with the unified porcelain card aesthetic
- * (28dp top corners, 0.65dp hairline border, delicate pill handle, swipe-down dismiss).
+ * Replaces Material 3 ModalBottomSheet with asymmetric Day/Night liquid glass:
+ * - Light: sunlit snow-jade frosted sheet with soft top bevel.
+ * - Dark: smoked obsidian crystal sheet with moonlight-to-plum rim & luminous top filament.
  */
 @Composable
 fun QingzhouSheetDialog(
@@ -46,8 +48,11 @@ fun QingzhouSheetDialog(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val g = LocalQingzhouGlass.current
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
+    val sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    val sheetBrush = Brush.verticalGradient(listOf(g.sheetTop, g.sheetBottom))
+    val rimBrush = Brush.linearGradient(listOf(g.rimStart, g.rimMid, g.rimEnd))
 
     Dialog(
         onDismissRequest = onDismissRequest,
@@ -68,21 +73,29 @@ fun QingzhouSheetDialog(
                 ),
             contentAlignment = Alignment.BottomCenter,
         ) {
-            Surface(
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                border = BorderStroke(
-                    width = 0.65.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(
-                        alpha = if (isDark) 0.52f else 0.65f,
-                    ),
-                ),
-                shadowElevation = 4.dp,
+            Box(
                 modifier = modifier
                     .fillMaxWidth()
                     .graphicsLayer {
                         translationY = dragOffsetY.coerceAtLeast(0f)
                     }
+                    .clip(sheetShape)
+                    .background(sheetBrush, sheetShape)
+                    .drawWithContent {
+                        drawContent()
+                        val sheenInset = size.width * 0.12f
+                        drawLine(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(Color.Transparent, g.topSheen, Color.Transparent),
+                                startX = sheenInset,
+                                endX = size.width - sheenInset,
+                            ),
+                            start = Offset(sheenInset, 0.8.dp.toPx()),
+                            end = Offset(size.width - sheenInset, 0.8.dp.toPx()),
+                            strokeWidth = 1.dp.toPx(),
+                        )
+                    }
+                    .border(width = 0.85.dp, brush = rimBrush, shape = sheetShape)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -120,9 +133,11 @@ fun QingzhouSheetDialog(
                                 .height(4.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    MaterialTheme.colorScheme.outlineVariant.copy(
-                                        alpha = if (isDark) 0.68f else 0.78f,
-                                    ),
+                                    if (g.isDark) {
+                                        Color(0x52BEE0FF)
+                                    } else {
+                                        Color(0x331A3A58)
+                                    },
                                 ),
                         )
                     }

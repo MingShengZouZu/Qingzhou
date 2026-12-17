@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -65,11 +66,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
@@ -77,6 +78,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import com.smbbrowser.app.ui.theme.DarkMoonlitGlass
+import com.smbbrowser.app.ui.theme.LocalQingzhouGlass
 
 /**
  * Tactile bouncy spring press feedback shared across Qingzhou cards, buttons & menu items.
@@ -157,32 +160,24 @@ fun QingzhouDropdownMenu(
     offset: DpOffset = DpOffset(0.dp, 4.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val isDark = darkOverlay || MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val containerColor = if (darkOverlay) {
-        Color(0xF01C1F26)
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerLowest
-    }
-    val borderColor = if (darkOverlay) {
-        Color.White.copy(alpha = 0.16f)
-    } else {
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.68f)
-    }
-    val shadowBaseColor = if (isDark) Color.Black else Color(0xFF0F172A)
+    val g = if (darkOverlay) DarkMoonlitGlass else LocalQingzhouGlass.current
+    val isDark = g.isDark
+    val fillBrush = Brush.verticalGradient(listOf(g.elevatedTop, g.elevatedBottom))
+    val rimBrush = Brush.linearGradient(listOf(g.rimStart, g.rimMid, g.rimEnd))
+    val shadowBaseColor = if (isDark) Color.Black else Color(0xFF14243A)
+    val menuShape = RoundedCornerShape(20.dp)
 
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         offset = offset,
-        shape = RoundedCornerShape(20.dp),
+        shape = menuShape,
         containerColor = Color.Transparent,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
         border = null,
         modifier = modifier,
     ) {
-        // Reserve outer shadow room inside the popup bounds so the rounded shadow
-        // scales & fades in lockstep with zero delay and zero rectangular clipping.
         val reduceMotion = LocalReduceMotion.current
         val popScale = remember { Animatable(if (reduceMotion) 1f else 0.90f) }
         LaunchedEffect(expanded) {
@@ -205,7 +200,7 @@ fun QingzhouDropdownMenu(
                     scaleY = popScale.value
                 },
         ) {
-            Surface(
+            Box(
                 modifier = Modifier
                     .widthIn(min = 168.dp)
                     .drawBehind {
@@ -213,16 +208,15 @@ fun QingzhouDropdownMenu(
                         val spread = 1.5.dp.toPx()
                         val offsetY = 2.dp.toPx()
                         drawRoundRect(
-                            color = shadowBaseColor.copy(alpha = if (isDark) 0.16f else 0.045f),
+                            color = shadowBaseColor.copy(alpha = if (isDark) 0.24f else 0.055f),
                             topLeft = Offset(-spread, offsetY - spread * 0.35f),
                             size = Size(size.width + spread * 2f, size.height + spread * 1.2f),
                             cornerRadius = CornerRadius(corner.x + spread, corner.y + spread),
                         )
-                    },
-                shape = RoundedCornerShape(20.dp),
-                color = containerColor,
-                border = BorderStroke(0.7.dp, borderColor),
-                shadowElevation = 0.dp,
+                    }
+                    .clip(menuShape)
+                    .background(fillBrush, menuShape)
+                    .border(width = 0.85.dp, brush = rimBrush, shape = menuShape),
             ) {
                 Column(
                     modifier = Modifier.padding(vertical = 4.dp),
@@ -334,20 +328,21 @@ fun QingzhouSearchField(
     focusRequester: FocusRequester? = null,
     accentColor: Color = MaterialTheme.colorScheme.primary,
 ) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(
-            width = if (value.isNotEmpty()) 0.9.dp else 0.6.dp,
-            color = if (value.isNotEmpty()) {
-                accentColor.copy(alpha = 0.45f)
-            } else {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
-            },
-        ),
+    val g = LocalQingzhouGlass.current
+    val fillBrush = Brush.verticalGradient(listOf(g.pillTop, g.pillBottom))
+    val borderBrush = if (value.isNotEmpty()) {
+        val active = accentColor.copy(alpha = if (g.isDark) 0.58f else 0.45f)
+        Brush.linearGradient(listOf(active, active))
+    } else {
+        Brush.linearGradient(listOf(g.rimStart, g.rimMid, g.rimEnd))
+    }
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(height),
+            .height(height)
+            .clip(CircleShape)
+            .background(fillBrush, CircleShape)
+            .border(width = if (value.isNotEmpty()) 0.95.dp else 0.75.dp, brush = borderBrush, shape = CircleShape),
     ) {
         Row(
             modifier = Modifier
@@ -540,16 +535,26 @@ fun QingzhouSwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val g = LocalQingzhouGlass.current
     val reduceMotion = LocalReduceMotion.current
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val trackColor by animateColorAsState(
         targetValue = when {
             !enabled -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f)
-            checked -> MaterialTheme.colorScheme.primary
-            else -> if (isDark) Color(0xFF334155) else Color(0xFFD6DCE5)
+            checked -> g.switchCheckedTrack
+            else -> g.switchUncheckedTrack
         },
         animationSpec = if (reduceMotion) snap() else tween(durationMillis = 180),
         label = "qz_switch_track",
+    )
+    val trackBorderColor by animateColorAsState(
+        targetValue = when {
+            !enabled -> Color.Transparent
+            checked -> g.switchCheckedBorder
+            g.isDark -> Color(0x2EA8D4FF)
+            else -> Color.Transparent
+        },
+        animationSpec = if (reduceMotion) snap() else tween(durationMillis = 180),
+        label = "qz_switch_border",
     )
     val thumbOffset by animateDpAsState(
         targetValue = if (checked) 18.dp else 0.dp,
@@ -562,6 +567,7 @@ fun QingzhouSwitch(
             .size(width = 44.dp, height = 26.dp)
             .clip(CircleShape)
             .background(trackColor)
+            .border(width = if (g.isDark) 0.9.dp else 0.dp, color = trackBorderColor, shape = CircleShape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -571,18 +577,31 @@ fun QingzhouSwitch(
             .padding(3.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
+        val showThumbGlow = g.isDark && checked && enabled
         Box(
             modifier = Modifier
                 .offset(x = thumbOffset)
                 .size(20.dp)
+                .drawBehind {
+                    if (showThumbGlow && g.switchThumbGlow.alpha > 0f) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(g.switchThumbGlow, Color.Transparent),
+                                radius = size.maxDimension * 0.95f,
+                            ),
+                            radius = size.maxDimension * 0.95f,
+                        )
+                    }
+                }
                 .clip(CircleShape)
-                .background(Color.White),
+                .background(g.switchThumbColor),
         )
     }
 }
 
 /**
  * Unified Qingzhou capsule chip replacing stock Material 3 FilterChip.
+ * Asymmetric Day (ceramic indigo solid active) vs Night (etched moonlit rimmed crystal active).
  */
 @Composable
 fun QingzhouChip(
@@ -592,28 +611,29 @@ fun QingzhouChip(
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
 ) {
+    val g = LocalQingzhouGlass.current
     val reduceMotion = LocalReduceMotion.current
     val bgColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLowest
+        targetValue = when {
+            selected && g.isDark -> g.primaryBtnTop
+            selected -> g.primaryBtnBottom
+            else -> g.pillTop
         },
         animationSpec = if (reduceMotion) snap() else tween(150),
         label = "qz_chip_bg",
     )
     val borderColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)
-        } else {
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+        targetValue = when {
+            selected -> g.primaryBtnBorder
+            g.isDark -> g.rimStart.copy(alpha = 0.24f)
+            else -> g.rimEnd.copy(alpha = 0.65f)
         },
         animationSpec = if (reduceMotion) snap() else tween(150),
         label = "qz_chip_border",
     )
     val textColor by animateColorAsState(
         targetValue = if (selected) {
-            MaterialTheme.colorScheme.primary
+            g.primaryBtnContent
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
@@ -624,7 +644,7 @@ fun QingzhouChip(
     Surface(
         shape = CircleShape,
         color = bgColor,
-        border = BorderStroke(if (selected) 0.9.dp else 0.6.dp, borderColor),
+        border = BorderStroke(if (selected) 0.95.dp else 0.7.dp, borderColor),
         modifier = modifier
             .clip(CircleShape)
             .clickable(
@@ -667,15 +687,18 @@ fun QingzhouSnackbarHost(
     hostState: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val g = LocalQingzhouGlass.current
     SnackbarHost(
         hostState = hostState,
         modifier = modifier,
     ) { data ->
         Surface(
             shape = CircleShape,
-            color = if (isDark) Color(0xFF1E293B) else Color(0xFF1E2430),
-            border = BorderStroke(0.6.dp, Color.White.copy(alpha = 0.12f)),
+            color = if (g.isDark) Color(0xEC131D30) else Color(0xF0182638),
+            border = BorderStroke(
+                width = 0.8.dp,
+                color = if (g.isDark) Color(0x47A8D4FF) else Color.White.copy(alpha = 0.14f),
+            ),
             shadowElevation = 2.dp,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         ) {
@@ -725,13 +748,14 @@ fun QingzhouTextField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
+    val g = LocalQingzhouGlass.current
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
     val borderColor by animateColorAsState(
-        targetValue = if (focused) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
-        } else {
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+        targetValue = when {
+            focused -> MaterialTheme.colorScheme.primary.copy(alpha = if (g.isDark) 0.72f else 0.65f)
+            g.isDark -> g.rimStart.copy(alpha = 0.24f)
+            else -> g.rimEnd.copy(alpha = 0.65f)
         },
         animationSpec = tween(140),
         label = "qz_tf_border",
@@ -750,8 +774,8 @@ fun QingzhouTextField(
         }
         Surface(
             shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(if (focused) 1.dp else 0.6.dp, borderColor),
+            color = g.inputFill,
+            border = BorderStroke(if (focused) 1.dp else 0.75.dp, borderColor),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp),
