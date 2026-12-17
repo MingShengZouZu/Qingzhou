@@ -1,5 +1,6 @@
 package com.smbbrowser.app.data.media
 
+import android.content.Context
 import androidx.compose.runtime.Immutable
 import com.smbbrowser.app.data.model.FileCategory
 import com.smbbrowser.app.data.model.SmbFileItem
@@ -27,19 +28,61 @@ data class PrewarmStatus(
     val scannedDirs: Int = 0,
     val warmedThumbs: Int = 0,
     val lastFinishedAt: Long = 0L,
+    val currentServerName: String = "",
+    val activeServerIndex: Int = 0,
+    val totalServers: Int = 0,
 )
 
+/** Persistent per-server prewarm timestamp storage so cold launches skip recently indexed devices. */
+interface PrewarmCooldownStore {
+    fun getLastPrewarmedAt(serverId: String): Long
+    fun markPrewarmed(serverId: String, timestampMs: Long)
+    fun remove(serverId: String)
+}
+
+class SharedPrefsPrewarmCooldownStore(context: Context) : PrewarmCooldownStore {
+    private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    override fun getLastPrewarmedAt(serverId: String): Long = prefs.getLong(KEY_PREFIX + serverId, 0L)
+
+    override fun markPrewarmed(serverId: String, timestampMs: Long) {
+        prefs.edit().putLong(KEY_PREFIX + serverId, timestampMs).apply()
+    }
+
+    override fun remove(serverId: String) {
+        prefs.edit().remove(KEY_PREFIX + serverId).apply()
+    }
+
+    private companion object {
+        const val PREFS_NAME = "qingzhou_prewarm_state"
+        const val KEY_PREFIX = "server_last_prewarm_"
+    }
+}
+
+class InMemoryPrewarmCooldownStore : PrewarmCooldownStore {
+    private val map = ConcurrentHashMap<String, Long>()
+    override fun getLastPrewarmedAt(serverId: String): Long = map[serverId] ?: 0L
+    override fun markPrewarmed(serverId: String, timestampMs: Long) {
+        map[serverId] = timestampMs
+    }
+    override fun remove(serverId: String) {
+        map.remove(serverId)
+    }
+}
+
 /**
- * Lightweight background pre-indexer & thumbnail pre-warmer (inspired by shader pre-warming).
+ * Lightweight background pre-indexer & thumbnail pre-warmer.
  *
- * Softly scans reachable SMB servers up to depth 2 with strict directory/file caps and low
- * concurrency, populating [RecentFilesRepository.indexedMedia] and warming [ThumbnailLoader]
- * disk cache so Home Search, 图片/视频/文档/音频 categories, and 回忆 work immediately.
+ * Persists per-server cooldown timestamps so repeated cold launches do NOT rescan recently indexed
+ * devices, while ensuring every reachable due server gets fair directory & thumbnail budgets.
  */
 class MediaPrewarmIndexer(
     private val smbClient: SmbClientManager,
     private val recentFilesRepository: RecentFilesRepository,
     private val thumbnailLoader: ThumbnailLoader,
+    private val cooldownStore: PrewarmCooldownStore = InMemoryPrewarmCooldownStore(),
+    private val clock: () -> Long = { System.currentTimeMillis() },
+    private val reachabilityChecker: suspend (String, Int) -> Boolean = ::defaultReachabilityCheck,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var activeJob: Job? = null
@@ -51,7 +94,58 @@ class MediaPrewarmIndexer(
     /** N10 fix: immediately revoke a deleted server so in-flight prewarm stops indexing it. */
     fun cancelServer(serverId: String) {
         revokedServerIds.add(serverId)
+        cooldownStore.remove(serverId)
         activeJob?.cancel()
+    }
+
+    /** Returns only servers eligible for prewarm right now (all servers when [force] is true). */
+    internal fun selectDueServers(servers: List<SmbServer>, force: Boolean, nowMs: Long = clock()): List<SmbServer> {
+        if (force) return servers
+        return servers.filter { srv ->
+            val lastAt = cooldownStore.getLastPrewarmedAt(srv.id)
+            lastAt <= 0L || (nowMs - lastAt) >= AUTO_COOLDOWN_MS
+        }
+    }
+
+    /** Fairly distributes the thumbnail budget across all scanned servers before recency fill. */
+    internal fun selectBalancedThumbnails(
+        candidatesByServer: Map<String, List<Pair<SmbServer, SmbFileItem>>>,
+        budget: Int = MAX_PREWARM_THUMBS,
+    ): List<Pair<SmbServer, SmbFileItem>> {
+        if (candidatesByServer.isEmpty() || budget <= 0) return emptyList()
+        val perServerSorted = candidatesByServer.values
+            .map { list ->
+                list.distinctBy { (srv, item) -> "${srv.id}|${srv.shareName}|${item.path}" }
+                    .sortedByDescending { (_, item) -> item.lastModifiedMillis }
+            }
+            .filter { it.isNotEmpty() }
+        if (perServerSorted.isEmpty()) return emptyList()
+
+        val result = ArrayList<Pair<SmbServer, SmbFileItem>>(budget)
+        val seenKeys = HashSet<String>()
+        val perServerShare = (budget / perServerSorted.size).coerceAtLeast(1)
+
+        for (serverList in perServerSorted) {
+            for (pair in serverList.take(perServerShare)) {
+                val key = "${pair.first.id}|${pair.first.shareName}|${pair.second.path}"
+                if (result.size < budget && seenKeys.add(key)) {
+                    result.add(pair)
+                }
+            }
+        }
+        if (result.size < budget) {
+            val remainder = perServerSorted
+                .flatten()
+                .sortedByDescending { (_, item) -> item.lastModifiedMillis }
+            for (pair in remainder) {
+                if (result.size >= budget) break
+                val key = "${pair.first.id}|${pair.first.shareName}|${pair.second.path}"
+                if (seenKeys.add(key)) {
+                    result.add(pair)
+                }
+            }
+        }
+        return result
     }
 
     fun triggerPrewarm(
@@ -65,30 +159,47 @@ class MediaPrewarmIndexer(
             if (!force) return
             activeJob?.cancel()
         }
-        val now = System.currentTimeMillis()
-        if (!force && _status.value.lastFinishedAt > 0L && now - _status.value.lastFinishedAt < COOLDOWN_MS) {
-            return
-        }
+
+        val now = clock()
+        val dueServers = selectDueServers(servers, force = force, nowMs = now)
+        if (dueServers.isEmpty()) return
 
         activeJob = scope.launch {
             if (!force) {
                 // Keep cold launch 100% uncontended for first-frame rendering.
                 delay(1400L)
             }
-            _status.update { it.copy(isRunning = true, scannedDirs = 0, warmedThumbs = 0) }
+            _status.update {
+                it.copy(
+                    isRunning = true,
+                    scannedDirs = 0,
+                    warmedThumbs = 0,
+                    currentServerName = "",
+                    activeServerIndex = 0,
+                    totalServers = dueServers.size,
+                )
+            }
 
-            val thumbCandidates = mutableListOf<Pair<SmbServer, SmbFileItem>>()
+            val thumbCandidatesByServer = LinkedHashMap<String, MutableList<Pair<SmbServer, SmbFileItem>>>()
             var scannedDirs = 0
 
             try {
-                for (server in servers) {
+                for ((index, server) in dueServers.withIndex()) {
                     if (revokedServerIds.contains(server.id)) continue
-                    if (!isHostReachable(server.host, server.port)) continue
+                    _status.update {
+                        it.copy(
+                            currentServerName = server.name.ifBlank { server.host },
+                            activeServerIndex = index + 1,
+                        )
+                    }
+                    if (!reachabilityChecker(server.host, server.port)) continue
 
                     val shareNames = resolveShares(server)
                     if (shareNames.isEmpty()) continue
 
                     var serverDirsScanned = 0
+                    val serverThumbList = thumbCandidatesByServer.getOrPut(server.id) { mutableListOf() }
+
                     for (shareName in shareNames) {
                         if (serverDirsScanned >= MAX_DIRS_PER_SERVER) break
                         val shareServer = server.copy(shareName = shareName)
@@ -115,7 +226,7 @@ class MediaPrewarmIndexer(
                                         (file.category == FileCategory.IMAGE || file.category == FileCategory.VIDEO) &&
                                         file.size > 0L
                                     ) {
-                                        thumbCandidates.add(shareServer to file)
+                                        serverThumbList.add(shareServer to file)
                                     }
                                 }
                             }
@@ -135,16 +246,18 @@ class MediaPrewarmIndexer(
                             delay(45L)
                         }
                     }
+
+                    // Mark cooldown only when this server was actually reachable & scanned
+                    if (serverDirsScanned > 0 && !revokedServerIds.contains(server.id)) {
+                        cooldownStore.markPrewarmed(server.id, clock())
+                    }
                 }
 
-                if (enableThumbnails && thumbCandidates.isNotEmpty()) {
-                    val prioritized = thumbCandidates
-                        .distinctBy { (srv, item) -> "${srv.id}|${srv.shareName}|${item.path}" }
-                        .sortedByDescending { (_, item) -> item.lastModifiedMillis }
-                        .take(MAX_PREWARM_THUMBS)
-
+                if (enableThumbnails && thumbCandidatesByServer.isNotEmpty()) {
+                    val prioritized = selectBalancedThumbnails(thumbCandidatesByServer, MAX_PREWARM_THUMBS)
                     var warmed = 0
                     for ((srv, item) in prioritized) {
+                        if (revokedServerIds.contains(srv.id)) continue
                         runCatching {
                             thumbnailLoader.loadThumbnail(srv, item)
                         }
@@ -157,7 +270,8 @@ class MediaPrewarmIndexer(
                 _status.update {
                     it.copy(
                         isRunning = false,
-                        lastFinishedAt = System.currentTimeMillis(),
+                        currentServerName = "",
+                        lastFinishedAt = clock(),
                     )
                 }
             }
@@ -180,17 +294,6 @@ class MediaPrewarmIndexer(
             .toList()
     }
 
-    private suspend fun isHostReachable(host: String, port: Int): Boolean = withContext(Dispatchers.IO) {
-        val cleanHost = host.trim()
-        if (cleanHost.isEmpty()) return@withContext false
-        runCatching {
-            Socket().use { socket ->
-                socket.connect(InetSocketAddress(cleanHost, port), 450)
-            }
-            true
-        }.getOrDefault(false)
-    }
-
     private fun shouldSkipDir(name: String): Boolean {
         val lower = name.lowercase()
         return lower.startsWith(".") ||
@@ -205,11 +308,23 @@ class MediaPrewarmIndexer(
     }
 
     companion object {
-        private const val COOLDOWN_MS = 5 * 60 * 1000L
+        const val AUTO_COOLDOWN_MS = 6 * 60 * 60 * 1000L
         private const val MAX_SHARES_PER_SERVER = 8
         private const val MAX_DEPTH = 3
         private const val MAX_SUBDIRS_PER_LEVEL = 10
         private const val MAX_DIRS_PER_SERVER = 45
         private const val MAX_PREWARM_THUMBS = 24
+
+        private suspend fun defaultReachabilityCheck(host: String, port: Int): Boolean =
+            withContext(Dispatchers.IO) {
+                val cleanHost = host.trim()
+                if (cleanHost.isEmpty()) return@withContext false
+                runCatching {
+                    Socket().use { socket ->
+                        socket.connect(InetSocketAddress(cleanHost, port), 450)
+                    }
+                    true
+                }.getOrDefault(false)
+            }
     }
 }

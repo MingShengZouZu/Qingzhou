@@ -1,6 +1,9 @@
 package com.smbbrowser.app.ui.servers
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +13,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,13 +25,11 @@ import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,15 +49,16 @@ import com.smbbrowser.app.data.smb.LanScanUpdate
 import com.smbbrowser.app.data.smb.LanScanner
 import com.smbbrowser.app.ui.common.QingzhouIconButton
 import com.smbbrowser.app.ui.common.QingzhouProgressBar
+import com.smbbrowser.app.ui.common.QingzhouShapeDiffusionIndication
+import com.smbbrowser.app.ui.common.QingzhouSheetDialog
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LanDiscoverySheet(
     scanner: LanScanner,
     onSelectHost: (DiscoveredHost) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     var scanTrigger by remember { mutableIntStateOf(0) }
     var isScanning by remember { mutableStateOf(true) }
     var subnetLabel by remember { mutableStateOf<String?>(null) }
@@ -92,16 +93,11 @@ fun LanDiscoverySheet(
         }
     }
 
-    ModalBottomSheet(
+    QingzhouSheetDialog(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding(),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
                 modifier = Modifier
@@ -204,12 +200,26 @@ fun LanDiscoverySheet(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     items(hosts, key = { it.ip }) { host ->
+                        val itemShape = RoundedCornerShape(16.dp)
                         Surface(
-                            onClick = { onSelectHost(host) },
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                            tonalElevation = 1.dp,
-                            modifier = Modifier.fillMaxWidth(),
+                            shape = itemShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerLow.copy(
+                                alpha = if (isDark) 0.72f else 0.86f,
+                            ),
+                            border = BorderStroke(
+                                width = 0.65.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(
+                                    alpha = if (isDark) 0.48f else 0.62f,
+                                ),
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(itemShape)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = QingzhouShapeDiffusionIndication,
+                                    onClick = { onSelectHost(host) },
+                                ),
                         ) {
                             Row(
                                 modifier = Modifier

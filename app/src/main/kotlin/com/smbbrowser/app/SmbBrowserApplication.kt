@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import com.smbbrowser.app.data.archive.ZipArchiveReader
 import com.smbbrowser.app.data.media.MediaPrewarmIndexer
+import com.smbbrowser.app.data.media.SharedPrefsPrewarmCooldownStore
 import com.smbbrowser.app.data.media.ThumbnailLoader
 import com.smbbrowser.app.data.smb.LanScanner
 import com.smbbrowser.app.data.smb.SmbClientManager
@@ -27,7 +28,12 @@ class AppContainer(appContext: Context) {
     val recentFilesRepository = RecentFilesRepository(appContext)
     val smbClient = SmbClientManager()
     val thumbnailLoader = ThumbnailLoader(appContext, smbClient)
-    val mediaPrewarmIndexer = MediaPrewarmIndexer(smbClient, recentFilesRepository, thumbnailLoader)
+    val mediaPrewarmIndexer = MediaPrewarmIndexer(
+        smbClient = smbClient,
+        recentFilesRepository = recentFilesRepository,
+        thumbnailLoader = thumbnailLoader,
+        cooldownStore = SharedPrefsPrewarmCooldownStore(appContext),
+    )
     val lanScanner = LanScanner()
     val transferManager = TransferManager(appContext, smbClient, settingsRepository)
     val appUpdateManager = AppUpdateManager(appContext, settingsRepository)

@@ -32,8 +32,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import com.smbbrowser.app.ui.common.QingzhouPrimaryButton
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -276,9 +276,10 @@ fun PdfViewerScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Button(onClick = { reloadNonce++ }) {
-                            Text("重试")
-                        }
+                        QingzhouPrimaryButton(
+                            text = "重试",
+                            onClick = { reloadNonce++ },
+                        )
                     }
                 }
                 session != null -> {
